@@ -1,0 +1,454 @@
+local addonName, ns = ...
+local L = ns.L
+
+local Core = {}
+ns.Core = Core
+
+-- Spell IDs are the same in every client language, so tracking is matched by
+-- ID and never by name.
+ns.SPELLS = {
+    herb = 2383,
+    ore = 2580,
+    treasure = 2481,
+}
+ns.KIND_ORDER = { "herb", "ore", "treasure" }
+
+ns.INTERVAL_MIN = 1.5
+ns.INTERVAL_MAX = 30
+ns.SCALE_MIN = 0.5
+ns.SCALE_MAX = 2
+
+ns.DEFAULT_POINT = { "TOP", "Minimap", "BOTTOM", 0, -24 }
+
+ns.defaults = {
+    interval = 2.5,
+    paused = false,
+    includeTreasure = false,
+    pauseStealth = true,
+    pauseMinimap = true,
+    showHUD = true,
+    locked = false,
+    showProgress = true,
+    scale = 1,
+    chat = true,
+    point = nil,
+}
+
+local TICK = 0.1
+-- Retry delay when a switch did not take (global cooldown, server lag).
+local RETRY = 1
+
+local tracking = {} -- kind -> { index, active, name, texture }
+local rotation = {} -- kinds in rotation order
+local apiMissing = false
+local looting = false
+local nextAt = 0
+local frozen -- remaining seconds kept while the rotation waits
+local lastReason
+local listeners = {}
+local readyCallbacks = {}
+
+local function clean(value)
+    if issecretvalue and issecretvalue(value) then
+        return nil
+    end
+    return value
+end
+
+function ns.Print(message, isError)
+    if not isError and ns.db and not ns.db.chat then
+        return
+    end
+    DEFAULT_CHAT_FRAME:AddMessage("|cff7fd8a6" .. L.ADDON_NAME .. "|r: " .. message)
+end
+
+function ns.OnChange(callback)
+    listeners[#listeners + 1] = callback
+end
+
+function ns.OnReady(callback)
+    readyCallbacks[#readyCallbacks + 1] = callback
+end
+
+local function notify()
+    for i = 1, #listeners do
+        listeners[i]()
+    end
+end
+
+-- Tracking API -----------------------------------------------------------
+
+local api = {}
+
+local function resolveApi()
+    if C_Minimap and C_Minimap.GetNumTrackingTypes and C_Minimap.GetTrackingInfo and C_Minimap.SetTracking then
+        api.count, api.info, api.set = C_Minimap.GetNumTrackingTypes, C_Minimap.GetTrackingInfo, C_Minimap.SetTracking
+    elseif GetNumTrackingTypes and GetTrackingInfo and SetTracking then
+        api.count, api.info, api.set = GetNumTrackingTypes, GetTrackingInfo, SetTracking
+    end
+    return api.count ~= nil
+end
+
+-- Some builds return a table, others the classic list
+-- (name, texture, active, category, nested, spellID).
+local function readInfo(index)
+    local ok, a, b, c, _, _, f = pcall(api.info, index)
+    if not ok then
+        return nil
+    end
+    if type(a) == "table" then
+        return clean(a.name), clean(a.texture), clean(a.active), clean(a.spellID)
+    end
+    return clean(a), clean(b), clean(c), clean(f)
+end
+
+local function kindOf(spellID)
+    for kind, id in pairs(ns.SPELLS) do
+        if id == spellID then
+            return kind
+        end
+    end
+end
+
+function Core:Scan()
+    wipe(tracking)
+    if apiMissing then
+        return
+    end
+    local ok, count = pcall(api.count)
+    count = ok and clean(count) or 0
+    for index = 1, count do
+        local name, texture, active, spellID = readInfo(index)
+        local kind = spellID and kindOf(spellID)
+        if kind then
+            tracking[kind] = { index = index, active = active and true or false, name = name, texture = texture }
+        end
+    end
+
+    wipe(rotation)
+    for _, kind in ipairs(ns.KIND_ORDER) do
+        if tracking[kind] and (kind ~= "treasure" or ns.db.includeTreasure) then
+            rotation[#rotation + 1] = kind
+        end
+    end
+end
+
+local function setActive(kind, on)
+    local info = tracking[kind]
+    if not info then
+        return false
+    end
+    return pcall(api.set, info.index, on)
+end
+
+-- Rotation state ---------------------------------------------------------
+
+local function currentKind()
+    for _, kind in ipairs(rotation) do
+        if tracking[kind].active then
+            return kind
+        end
+    end
+end
+
+local function nextKind()
+    local count = #rotation
+    if count < 2 then
+        return rotation[1]
+    end
+    local current = currentKind()
+    for i, kind in ipairs(rotation) do
+        if kind == current then
+            return rotation[i % count + 1]
+        end
+    end
+    return rotation[1]
+end
+
+-- First reason found wins; nil means the rotation may run.
+local function blockedReason()
+    if ns.db.paused then
+        return "manual"
+    end
+    if InCombatLockdown() or UnitAffectingCombat("player") then
+        return "combat"
+    end
+    if UnitIsDeadOrGhost("player") then
+        return "dead"
+    end
+    if UnitOnTaxi("player") then
+        return "taxi"
+    end
+    if looting then
+        return "looting"
+    end
+    if clean(UnitCastingInfo("player")) or clean(UnitChannelInfo("player")) then
+        return "casting"
+    end
+    if ns.db.pauseStealth and IsStealthed() then
+        return "stealth"
+    end
+    if ns.db.pauseMinimap and Minimap and Minimap:IsMouseOver() then
+        return "minimap"
+    end
+end
+
+-- Turns on one tracking and turns off the other gathering ones, for clients
+-- that allow several active at once.
+local function activate(kind)
+    if not setActive(kind, true) then
+        return false
+    end
+    for _, other in ipairs(rotation) do
+        if other ~= kind and tracking[other].active then
+            setActive(other, false)
+        end
+    end
+    return true
+end
+
+local function step()
+    local now = GetTime()
+    local reason = blockedReason()
+    if reason ~= lastReason then
+        lastReason = reason
+        notify()
+    end
+
+    if reason then
+        if not frozen then
+            frozen = math.max(nextAt - now, 0)
+        end
+        return
+    end
+    if frozen then
+        nextAt = now + frozen
+        frozen = nil
+    end
+    if now < nextAt then
+        return
+    end
+
+    local target
+    if #rotation == 1 then
+        if not tracking[rotation[1]].active then
+            target = rotation[1]
+        end
+    else
+        target = nextKind()
+    end
+
+    if target and not activate(target) then
+        nextAt = now + RETRY
+        return
+    end
+    nextAt = now + ns.db.interval
+end
+
+local ticker = CreateFrame("Frame")
+ticker:Hide()
+local elapsed = 0
+ticker:SetScript("OnUpdate", function(_, delta)
+    elapsed = elapsed + delta
+    if elapsed < TICK then
+        return
+    end
+    elapsed = 0
+    step()
+end)
+
+-- The frame only runs while there is something to track.
+local function updateTicker()
+    if #rotation > 0 then
+        if not ticker:IsShown() then
+            nextAt = GetTime() + ns.db.interval
+            frozen = nil
+            ticker:Show()
+        end
+    else
+        ticker:Hide()
+    end
+end
+
+local announced
+local function announce()
+    local key = #rotation .. ":" .. (rotation[1] or "")
+    if key == announced then
+        return
+    end
+    announced = key
+    if #rotation == 0 then
+        ns.Print(L.MSG_NO_PROFESSION)
+    elseif #rotation == 1 then
+        ns.Print(L.MSG_SINGLE:format(Core:GetName(rotation[1])))
+    end
+end
+
+function Core:Refresh()
+    if apiMissing then
+        return
+    end
+    self:Scan()
+    updateTicker()
+    announce()
+    notify()
+end
+
+-- Public API for UI.lua and Config.lua -----------------------------------
+
+function Core:GetName(kind)
+    local info = tracking[kind]
+    if info and info.name then
+        return info.name
+    end
+    return L["KIND_" .. kind:upper()]
+end
+
+function Core:GetIcon(kind)
+    local info = tracking[kind]
+    if info and info.texture then
+        return info.texture
+    end
+    return GetSpellTexture(ns.SPELLS[kind]) or 134400
+end
+
+--[[ Snapshot for the widget:
+  mode      "idle" | "fixed" | "rotating" | "unavailable"
+  current   kind or nil      next      kind or nil (rotating only)
+  paused    manual pause     reason    nil or "manual", "combat", "dead",
+                                       "taxi", "looting", "casting",
+                                       "stealth", "minimap"
+  remaining seconds to the next switch     progress 0..1 (1 = just switched)
+  interval  configured seconds ]]
+function Core:GetState()
+    local state = {
+        current = currentKind(),
+        paused = ns.db.paused,
+        reason = lastReason,
+        interval = ns.db.interval,
+        remaining = 0,
+        progress = 0,
+    }
+    if apiMissing then
+        state.mode = "unavailable"
+    elseif #rotation == 0 then
+        state.mode = "idle"
+    elseif #rotation == 1 then
+        state.mode = "fixed"
+    else
+        state.mode = "rotating"
+        state.next = nextKind()
+        local remaining = frozen or math.max(nextAt - GetTime(), 0)
+        state.remaining = remaining
+        state.progress = math.min(remaining / ns.db.interval, 1)
+    end
+    return state
+end
+
+function Core:GetReasonText(reason)
+    return reason and L["REASON_" .. reason:upper()] or nil
+end
+
+function Core:SetPaused(paused)
+    paused = paused and true or false
+    if ns.db.paused == paused then
+        return
+    end
+    ns.db.paused = paused
+    ns.Print(paused and L.MSG_PAUSED or L.MSG_RESUMED)
+    notify()
+end
+
+function Core:TogglePause()
+    self:SetPaused(not ns.db.paused)
+end
+
+-- Manual switch from the mouse wheel. Ignores the timer and the manual
+-- pause, but never acts in combat.
+function Core:SwitchNow(backwards)
+    if InCombatLockdown() then
+        ns.Print(L.MSG_COMBAT, true)
+        return
+    end
+    if #rotation < 2 then
+        return
+    end
+    local target
+    if backwards then
+        local current = currentKind()
+        for i, kind in ipairs(rotation) do
+            if kind == current then
+                target = rotation[(i - 2) % #rotation + 1]
+            end
+        end
+    end
+    if activate(target or nextKind()) then
+        nextAt = GetTime() + ns.db.interval
+        if frozen then
+            frozen = ns.db.interval
+        end
+    end
+end
+
+-- Returns the clamped interval, or nil when the value is not a number.
+function Core:SetInterval(seconds)
+    seconds = tonumber(seconds)
+    if not seconds then
+        return nil
+    end
+    seconds = math.min(math.max(seconds, ns.INTERVAL_MIN), ns.INTERVAL_MAX)
+    seconds = math.floor(seconds * 10 + 0.5) / 10
+    ns.db.interval = seconds
+    if nextAt > GetTime() + seconds then
+        nextAt = GetTime() + seconds
+    end
+    notify()
+    return seconds
+end
+
+-- Events -----------------------------------------------------------------
+
+local function initDB()
+    VeinAndBloomDB = VeinAndBloomDB or {}
+    for key, value in pairs(ns.defaults) do
+        if VeinAndBloomDB[key] == nil then
+            VeinAndBloomDB[key] = value
+        end
+    end
+    ns.db = VeinAndBloomDB
+    ns.db.interval = math.min(math.max(tonumber(ns.db.interval) or ns.defaults.interval, ns.INTERVAL_MIN), ns.INTERVAL_MAX)
+end
+
+local events = CreateFrame("Frame")
+events:RegisterEvent("ADDON_LOADED")
+events:RegisterEvent("PLAYER_LOGIN")
+events:SetScript("OnEvent", function(self, event, arg1)
+    if event == "ADDON_LOADED" then
+        if arg1 == addonName then
+            initDB()
+            self:UnregisterEvent("ADDON_LOADED")
+        end
+    elseif event == "PLAYER_LOGIN" then
+        apiMissing = not resolveApi()
+        for i = 1, #readyCallbacks do
+            readyCallbacks[i]()
+        end
+        if apiMissing then
+            ns.Print(L.MSG_API_MISSING, true)
+            notify()
+            return
+        end
+        self:RegisterEvent("MINIMAP_UPDATE_TRACKING")
+        self:RegisterEvent("SPELLS_CHANGED")
+        self:RegisterEvent("SKILL_LINES_CHANGED")
+        self:RegisterEvent("LOOT_OPENED")
+        self:RegisterEvent("LOOT_CLOSED")
+        Core:Refresh()
+    elseif event == "LOOT_OPENED" then
+        looting = true
+    elseif event == "LOOT_CLOSED" then
+        looting = false
+    else
+        Core:Refresh()
+    end
+end)

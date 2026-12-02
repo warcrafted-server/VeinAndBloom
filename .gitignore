@@ -17,3 +17,6 @@ agentrelay.config.json
 *.log
 .DS_Store
 Thumbs.db
+
+# Salida local del empaquetado
+.release/

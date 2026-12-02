@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: VeinAndBloom
+## Notes: Alternates Find Herbs and Find Minerals automatically, without cutting game sounds or tainting the UI.
+## Notes-esES: Alterna Buscar hierbas y Buscar minerales automáticamente, sin cortar los sonidos del juego ni contaminar la interfaz.
+## Notes-esMX: Alterna Buscar hierbas y Buscar minerales automáticamente, sin cortar los sonidos del juego ni contaminar la interfaz.
+## Author: WarCrafted
+## Version: @project-version@
+## X-License: WNCL-1.0
+## X-Website: https://github.com/warcrafted-server/VeinAndBloom
+## IconTexture: Interface\Icons\INV_Misc_Flower_02
+## SavedVariables: VeinAndBloomDB
+
+Locales\enUS.lua
+Core.lua
+UI.lua
+Config.lua
