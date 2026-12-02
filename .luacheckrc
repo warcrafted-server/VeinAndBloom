@@ -15,7 +15,7 @@ read_globals = {
     "CreateFrame", "UIParent", "Minimap", "GameTooltip", "DEFAULT_CHAT_FRAME",
     "GetTime", "GetCursorPosition", "GetLocale", "GetSpellTexture", "InCombatLockdown", "UnitAffectingCombat",
     "UnitIsDeadOrGhost", "UnitOnTaxi", "UnitCanAttack", "IsResting", "UnitCastingInfo", "UnitChannelInfo", "IsStealthed",
-    "issecretvalue", "wipe", "strtrim", "strsplit", "strlower",
+    "issecretvalue", "MuteSoundFile", "UnmuteSoundFile", "hooksecurefunc", "wipe", "strtrim", "strsplit", "strlower",
     "Settings", "SettingsPanel", "InterfaceOptions_AddCategory", "InterfaceOptionsFrame_OpenToCategory",
     "GameFontNormalLarge", "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal",
     "BackdropTemplateMixin", "PlaySound", "SOUNDKIT",

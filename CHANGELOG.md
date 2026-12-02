@@ -13,6 +13,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Cambiado
 
+- Al cambiar de rastreo ya no suena el clic: se silencia solo ese sonido durante el cambio.
+- Las barras de acción ya no muestran el destello del tiempo de reutilización global que provoca cada cambio de rastreo (el tiempo sigue existiendo; solo se oculta su dibujo).
 - Nuevo aspecto del widget: disco oscuro con sombra y el icono redondo sin el bisel cuadrado, un aro fino del color del material activo (verde hierbas, cobre minerales, dorado tesoros) que se vacía hasta el siguiente cambio y queda quieto en gris mientras espera, y fundido con un leve pulso al cambiar de icono.
 - El texto bajo el widget ya no muestra los segundos: solo aparece cuando la rotación espera, con el motivo.
 - Rediseño visual del widget como astrolabio dual de relevo con texturas originales en `Media/`: dial principal con doble anillo giratorio con inercia, cometa luminoso siguiendo el arco de progreso, puente lateral metálico con conducto de luz que conecta con la gema del siguiente rastreo, chispa viajera y deslizamiento del icono al alternar, glifo de pausa centrado, placa inferior integrada para el estado y tooltip coloreado por material y estado.

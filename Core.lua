@@ -207,9 +207,69 @@ local function blockedReason()
     end
 end
 
+-- Side effects of a switch -------------------------------------------------
+
+-- Every switch plays this click (the one other tracking switchers mute) and
+-- starts the global cooldown. Only this file is muted, and only briefly.
+local SWITCH_SOUND = 567407
+local MUTE_TIME = 1.5
+-- The global cooldown the switch triggers may arrive late from the server.
+local GCD_MAX = 1.5
+local GCD_WINDOW = 1
+
+local lastSwitch = 0
+local muteGeneration = 0
+
+local function unmute(generation)
+    if generation == muteGeneration and UnmuteSoundFile then
+        UnmuteSoundFile(SWITCH_SOUND)
+    end
+end
+
+local function quietSwitch()
+    lastSwitch = GetTime()
+    if not (MuteSoundFile and C_Timer) then
+        return
+    end
+    muteGeneration = muteGeneration + 1
+    local generation = muteGeneration
+    MuteSoundFile(SWITCH_SOUND)
+    C_Timer.After(MUTE_TIME, function()
+        unmute(generation)
+    end)
+end
+
+-- The global cooldown of a switch is real, but drawing it on every action
+-- button looks like the bars reload. Its swipe is cleared right after it is
+-- set; the widget's own ring is marked with veinAndBloomOwn and left alone.
+local function hideSwitchCooldown(self, start, duration)
+    if self.veinAndBloomOwn or not start or not duration then
+        return
+    end
+    if duration <= 0 or duration > GCD_MAX then
+        return
+    end
+    if start < lastSwitch - 0.1 or start > lastSwitch + GCD_WINDOW then
+        return
+    end
+    if self.Clear then
+        self:Clear()
+    end
+end
+
+local function hookCooldowns()
+    local probe = CreateFrame("Cooldown")
+    local methods = probe and getmetatable(probe)
+    methods = methods and methods.__index
+    if type(methods) == "table" and methods.SetCooldown and hooksecurefunc then
+        hooksecurefunc(methods, "SetCooldown", hideSwitchCooldown)
+    end
+end
+
 -- Turns on one tracking and turns off the other gathering ones, for clients
 -- that allow several active at once.
 local function activate(kind)
+    quietSwitch()
     if not setActive(kind, true) then
         return false
     end
@@ -447,6 +507,11 @@ events:SetScript("OnEvent", function(self, event, arg1)
         end
     elseif event == "PLAYER_LOGIN" then
         apiMissing = not resolveApi()
+        -- A /reload in the middle of a switch could leave the click muted.
+        if UnmuteSoundFile then
+            UnmuteSoundFile(SWITCH_SOUND)
+        end
+        hookCooldowns()
         for i = 1, #readyCallbacks do
             readyCallbacks[i]()
         end

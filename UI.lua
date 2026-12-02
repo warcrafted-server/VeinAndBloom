@@ -700,6 +700,7 @@ local function buildMain()
     staticRing:Hide()
 
     cooldown = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
+    cooldown.veinAndBloomOwn = true
     cooldown:SetSize(SIZE, SIZE)
     cooldown:SetPoint("CENTER")
     cooldown:SetSwipeTexture(TEX_RING)
