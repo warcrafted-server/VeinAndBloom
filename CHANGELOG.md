@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Sin publicar]
 
+## [0.2.1] - 2026-12-02
+
 ### Cambiado
 
 - Lint: luacheck ya no avisa del `self` implícito sin usar en los métodos.

@@ -1,3 +1,13 @@
+## 0.2.1 (2026-12-02)
+
+### Changed
+- Internal maintenance of the code checks. Nothing changes in game.
+
+## 0.2.1 (2026-12-02)
+
+### Cambiado
+- Mantenimiento interno de las comprobaciones del código. Nada cambia en el juego.
+
 ## 0.2.0 (2026-12-02)
 
 ### Added
