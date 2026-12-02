@@ -1,8 +1,7 @@
 std = "lua51"
 max_line_length = false
--- WoW callbacks and methods often ignore arguments or the implicit self.
+-- Methods declared with ":" do not always use the implicit self.
 self = false
-unused_args = false
 
 globals = {
     "VeinAndBloomDB",
