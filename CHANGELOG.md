@@ -6,6 +6,14 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Sin publicar]
 
+### Añadido
+
+- Pausa con un objetivo hostil vivo seleccionado y pausa en ciudades y posadas (zonas de descanso), activadas por defecto: cada cambio activa el tiempo de reutilización global.
+
+### Cambiado
+
+- Nuevo aspecto del widget: disco oscuro con el icono redondo, un anillo que se vacía de forma continua hasta el siguiente cambio (quieto y en gris mientras espera) y fundido suave entre el icono anterior y el nuevo.
+
 ## [0.2.1] - 2026-12-02
 
 ### Cambiado

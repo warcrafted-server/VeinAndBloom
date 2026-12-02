@@ -14,7 +14,7 @@ read_globals = {
     "C_Minimap", "C_Timer", "GetNumTrackingTypes", "GetTrackingInfo", "SetTracking",
     "CreateFrame", "UIParent", "Minimap", "GameTooltip", "DEFAULT_CHAT_FRAME",
     "GetTime", "GetLocale", "GetSpellTexture", "InCombatLockdown", "UnitAffectingCombat",
-    "UnitIsDeadOrGhost", "UnitOnTaxi", "UnitCastingInfo", "UnitChannelInfo", "IsStealthed",
+    "UnitIsDeadOrGhost", "UnitOnTaxi", "UnitCanAttack", "IsResting", "UnitCastingInfo", "UnitChannelInfo", "IsStealthed",
     "issecretvalue", "wipe", "strtrim", "strsplit", "strlower",
     "Settings", "SettingsPanel", "InterfaceOptions_AddCategory", "InterfaceOptionsFrame_OpenToCategory",
     "GameFontNormalLarge", "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal",

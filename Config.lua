@@ -8,7 +8,7 @@ local SLIDER_WIDTH = 220
 
 local panel, category
 local intervalSlider, intervalValue, scaleSlider, scaleValue
-local pausedCheck, treasureCheck, stealthCheck, minimapCheck
+local pausedCheck, treasureCheck, stealthCheck, minimapCheck, hostileCheck, restingCheck
 local showCheck, lockCheck, progressCheck, chatCheck
 
 -- Values are written back into the controls while refreshing; the flag stops
@@ -92,6 +92,8 @@ local function refresh()
     treasureCheck:SetChecked(ns.db.includeTreasure and true or false)
     stealthCheck:SetChecked(ns.db.pauseStealth and true or false)
     minimapCheck:SetChecked(ns.db.pauseMinimap and true or false)
+    hostileCheck:SetChecked(ns.db.pauseHostile and true or false)
+    restingCheck:SetChecked(ns.db.pauseResting and true or false)
     showCheck:SetChecked(ns.db.showHUD and true or false)
     lockCheck:SetChecked(ns.db.locked and true or false)
     progressCheck:SetChecked(ns.db.showProgress and true or false)
@@ -168,7 +170,17 @@ local function buildPanel()
     minimapCheck = createCheck(L.OPT_MINIMAP, L.OPT_MINIMAP_TIP, function(checked)
         ns.db.pauseMinimap = checked
     end)
-    row(minimapCheck, ROW_HEIGHT, 2)
+    row(minimapCheck, ROW_HEIGHT)
+
+    hostileCheck = createCheck(L.OPT_HOSTILE, L.OPT_HOSTILE_TIP, function(checked)
+        ns.db.pauseHostile = checked
+    end)
+    row(hostileCheck, ROW_HEIGHT)
+
+    restingCheck = createCheck(L.OPT_RESTING, L.OPT_RESTING_TIP, function(checked)
+        ns.db.pauseResting = checked
+    end)
+    row(restingCheck, ROW_HEIGHT, 2)
 
     section(L.OPT_SECTION_WIDGET)
 

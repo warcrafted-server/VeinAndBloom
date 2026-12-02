@@ -28,6 +28,8 @@ ns.defaults = {
     includeTreasure = false,
     pauseStealth = true,
     pauseMinimap = true,
+    pauseHostile = true,
+    pauseResting = true,
     showHUD = true,
     locked = false,
     showProgress = true,
@@ -190,6 +192,14 @@ local function blockedReason()
     if ns.db.pauseStealth and IsStealthed() then
         return "stealth"
     end
+    -- Every switch triggers the global cooldown, so it waits while a fight is
+    -- likely or where there are no nodes.
+    if ns.db.pauseHostile and UnitCanAttack("player", "target") and not UnitIsDeadOrGhost("target") then
+        return "hostile"
+    end
+    if ns.db.pauseResting and IsResting() then
+        return "resting"
+    end
     if ns.db.pauseMinimap and Minimap and Minimap:IsMouseOver() then
         return "minimap"
     end
@@ -319,7 +329,8 @@ end
   current   kind or nil      next      kind or nil (rotating only)
   paused    manual pause     reason    nil or "manual", "combat", "dead",
                                        "taxi", "looting", "casting",
-                                       "stealth", "minimap"
+                                       "stealth", "hostile", "resting",
+                                       "minimap"
   remaining seconds to the next switch     progress 0..1 (1 = just switched)
   interval  configured seconds
   The same table is reused on every call (the widget reads it each frame):

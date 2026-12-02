@@ -27,9 +27,9 @@ El cambio se hace con la API de rastreo del minimapa (`C_Minimap.SetTracking`), 
 
 Al entrar al juego aparece un pequeño widget en el centro de la pantalla, un poco por debajo del personaje, con:
 
-- El **icono del rastreo activo**. Si está en pausa, el icono se ve en gris.
+- El **icono redondo del rastreo activo**, que se funde suavemente con el nuevo en cada cambio. Si está en pausa, se ve en gris.
 - El **icono pequeño del siguiente rastreo**, cuando la rotación está en marcha.
-- Una **barra de progreso** con el tiempo que queda hasta el siguiente cambio.
+- Un **anillo** alrededor del icono que se vacía hasta el siguiente cambio; se queda quieto y en gris mientras la rotación espera.
 - Una **línea de estado** debajo: los segundos que faltan para el cambio (en verde), el motivo de la pausa (En combate, En sigilo…) o «En pausa».
 - Un **tooltip** al pasar el ratón con el rastreo activo, el siguiente, el estado y los controles disponibles.
 
@@ -44,7 +44,9 @@ Controles con el ratón:
 
 Con la posición bloqueada (opción o `/vb lock`) el widget no se puede arrastrar.
 
-La rotación se pausa sola mientras estás **en combate**, **muerto o fantasma**, **en una ruta de vuelo**, con la **ventana de botín abierta** o **lanzando o canalizando** un hechizo (incluye recolectar). Opcionalmente también se pausa si estás **en sigilo** o si tienes el **ratón sobre el minimapa**; ambas opciones vienen activadas.
+La rotación se pausa sola mientras estás **en combate**, **muerto o fantasma**, **en una ruta de vuelo**, con la **ventana de botín abierta** o **lanzando o canalizando** un hechizo (incluye recolectar). Opcionalmente también se pausa si estás **en sigilo**, si tienes el **ratón sobre el minimapa**, si tienes seleccionado un **enemigo vivo** o si estás en una **ciudad o posada**; todas vienen activadas.
+
+Cada cambio de rastreo activa el **tiempo de reutilización global** (1,5 s), porque en Classic Buscar hierbas y Buscar minerales son hechizos y no pueden estar activos a la vez. Por eso el addon evita cambiar cuando es probable que necesites tus habilidades.
 
 ### Comandos
 
@@ -72,12 +74,14 @@ Las opciones están en **Opciones > AddOns > VeinAndBloom** (o con clic derecho 
 - **Incluir Buscar tesoros:** solo enanos; añade Buscar tesoros a la rotación.
 - **Pausar en sigilo:** no cambia el rastreo mientras estás en sigilo o en acecho.
 - **Pausar con el ratón sobre el minimapa:** mantiene el rastreo actual mientras lees los tooltips del minimapa.
+- **Pausar con un objetivo hostil:** no cambia mientras tengas seleccionado un enemigo vivo.
+- **Pausar en ciudades y posadas:** no cambia en zonas de descanso, donde no hay nodos.
 
 ### Widget
 
 - **Mostrar widget:** muestra u oculta el widget flotante.
 - **Bloquear posición:** evita moverlo sin querer al arrastrarlo.
-- **Mostrar barra de progreso:** enseña cuánto queda para el siguiente cambio.
+- **Mostrar barra de progreso:** muestra el anillo con lo que queda para el siguiente cambio.
 - **Escala:** tamaño del widget, de 0,5 a 2.
 - **Restablecer posición:** lo devuelve a su sitio, en el centro de la pantalla.
 
