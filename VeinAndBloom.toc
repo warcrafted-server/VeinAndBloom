@@ -11,6 +11,15 @@
 ## SavedVariables: VeinAndBloomDB
 
 Locales\enUS.lua
+Locales\esES.lua
+Locales\esMX.lua
+Locales\frFR.lua
+Locales\deDE.lua
+Locales\ptBR.lua
+Locales\ruRU.lua
+Locales\koKR.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
 Core.lua
 UI.lua
 Config.lua
