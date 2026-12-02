@@ -1,18 +1,20 @@
-local _, ns = ...
+local addonName, ns = ...
 local L = ns.L
 
 -- Classic minimap button art, the same layout LibDBIcon uses.
 local BORDER = "Interface\\Minimap\\MiniMap-TrackingBorder"
 local BACKGROUND = "Interface\\Minimap\\UI-Minimap-Background"
 local HIGHLIGHT = "Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight"
-local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Flower_02"
+local LOGO = "Interface\\AddOns\\" .. addonName .. "\\Media\\Logo.tga"
+local CIRCLE = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
+-- The logo is a rounded square; this keeps only its round emblem.
+local LOGO_CROP = 0.1
 
 local REFRESH = 0.5
 local RADIUS = 5
 local DRAG_GRACE = 0.2
 
 local button, icon
-local shownTexture
 local dragStoppedAt = 0
 local angle = 225
 local elapsed = 0
@@ -31,13 +33,7 @@ local function updateIcon()
     if not icon or not ns.db then
         return
     end
-    local state = ns.Core:GetState()
-    local texture = state.current and ns.Core:GetIcon(state.current) or FALLBACK_ICON
-    if texture ~= shownTexture then
-        shownTexture = texture
-        icon:SetTexture(texture)
-    end
-    icon:SetDesaturated(state.paused and true or false)
+    icon:SetDesaturated(ns.db.paused and true or false)
 end
 
 -- Direction from the minimap centre to the cursor, so the button stays on the
@@ -149,10 +145,16 @@ local function build()
     background:SetPoint("CENTER")
 
     icon = button:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture(FALLBACK_ICON)
-    icon:SetSize(17, 17)
+    icon:SetTexture(LOGO)
+    icon:SetSize(20, 20)
     icon:SetPoint("CENTER", 0, 1)
-    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon:SetTexCoord(LOGO_CROP, 1 - LOGO_CROP, LOGO_CROP, 1 - LOGO_CROP)
+    if button.CreateMaskTexture then
+        local mask = button:CreateMaskTexture()
+        mask:SetTexture(CIRCLE, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(icon)
+        icon:AddMaskTexture(mask)
+    end
 
     button:SetHighlightTexture(HIGHLIGHT)
 

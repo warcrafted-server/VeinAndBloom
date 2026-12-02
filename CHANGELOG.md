@@ -8,7 +8,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Añadido
 
-- Botón en el borde del minimapa: clic izquierdo pausa o reanuda, clic derecho abre las opciones, se puede arrastrar alrededor del minimapa y ocultar desde las opciones.
+- Botón en el borde del minimapa con el logo del addon (en gris durante la pausa): clic izquierdo pausa o reanuda, clic derecho abre las opciones, se puede arrastrar alrededor del minimapa y ocultar desde las opciones.
 - Pausa con un objetivo hostil vivo seleccionado y pausa en ciudades y posadas (zonas de descanso), activadas por defecto: cada cambio activa el tiempo de reutilización global.
 
 ### Cambiado
