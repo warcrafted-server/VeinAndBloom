@@ -9,7 +9,7 @@ local SLIDER_WIDTH = 220
 local panel, category
 local intervalSlider, intervalValue, scaleSlider, scaleValue
 local pausedCheck, treasureCheck, stealthCheck, minimapCheck, hostileCheck, restingCheck
-local showCheck, lockCheck, progressCheck, chatCheck
+local showCheck, lockCheck, progressCheck, chatCheck, minimapButtonCheck
 
 -- Values are written back into the controls while refreshing; the flag stops
 -- their change handlers from applying the same settings again.
@@ -97,6 +97,7 @@ local function refresh()
     showCheck:SetChecked(ns.db.showHUD and true or false)
     lockCheck:SetChecked(ns.db.locked and true or false)
     progressCheck:SetChecked(ns.db.showProgress and true or false)
+    minimapButtonCheck:SetChecked(ns.db.showMinimapButton and true or false)
     scaleSlider:SetValue(ns.db.scale)
     scaleValue:SetFormattedText(L.OPT_SCALE_FMT, ns.db.scale)
     chatCheck:SetChecked(ns.db.chat and true or false)
@@ -201,6 +202,14 @@ local function buildPanel()
         ns.UI:ApplySettings()
     end)
     row(progressCheck, ROW_HEIGHT)
+
+    minimapButtonCheck = createCheck(L.OPT_MINIMAP_BUTTON, L.OPT_MINIMAP_BUTTON_TIP, function(checked)
+        ns.db.showMinimapButton = checked
+        if ns.MinimapButton then
+            ns.MinimapButton.Apply()
+        end
+    end)
+    row(minimapButtonCheck, ROW_HEIGHT)
 
     local scaleLabel
     scaleLabel, scaleSlider, scaleValue = createSlider(

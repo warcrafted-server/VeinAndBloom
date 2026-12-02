@@ -48,6 +48,8 @@ La rotación se pausa sola mientras estás **en combate**, **muerto o fantasma**
 
 Cada cambio de rastreo activa el **tiempo de reutilización global** (1,5 s), porque en Classic Buscar hierbas y Buscar minerales son hechizos y no pueden estar activos a la vez. Por eso el addon evita cambiar cuando es probable que necesites tus habilidades.
 
+El addon también coloca un **botón en el borde del minimapa**: con el clic izquierdo pausa o reanuda la rotación y con el derecho abre las opciones; se puede arrastrar alrededor del minimapa y ocultar desde las opciones.
+
 ### Comandos
 
 Los comandos son `/vb` y `/veinandbloom` (equivalentes).

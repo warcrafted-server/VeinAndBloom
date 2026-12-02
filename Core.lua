@@ -36,6 +36,8 @@ ns.defaults = {
     scale = 1,
     chat = true,
     point = nil,
+    showMinimapButton = true,
+    minimapAngle = 225,
 }
 
 local TICK = 0.1
