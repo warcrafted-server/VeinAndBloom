@@ -20,3 +20,7 @@ Thumbs.db
 
 # Salida local del empaquetado
 .release/
+
+# Copia de desarrollo del .toc (junction AddOns\VeinAndBloomDev)
+VeinAndBloomDev.toc
+__pycache__/
