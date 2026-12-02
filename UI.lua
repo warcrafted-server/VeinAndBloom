@@ -2,23 +2,34 @@ local _, ns = ...
 local L = ns.L
 
 local SIZE = 56
+local SHADOW_SIZE = 66
 local TRACK_SIZE = 52
-local INNER_SIZE = 44
-local ICON_SIZE = 40
-local NEXT_SIZE = 16
+local INNER_SIZE = 45
+local ICON_SIZE = 43
+local NEXT_SIZE = 17
 local FALLBACK_ICON = 134400
 local CIRCLE = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local TICK = 1 / 30
 local TOOLTIP_TICK = 0.25
-local FADE = 0.3
+local FADE = 0.35
+local PULSE = 0.08
+-- Blizzard icons carry a bevelled square frame; cropping it keeps it out of
+-- the round mask.
+local CROP = 0.09
 
-local GREEN = { 0.45, 0.85, 0.6, 0.95 }
-local GREY = { 0.55, 0.57, 0.6, 0.9 }
+-- One colour per material, so the ring tells at a glance what is tracked.
+local COLORS = {
+    herb = { 0.42, 0.78, 0.34 },
+    ore = { 0.93, 0.6, 0.27 },
+    treasure = { 1, 0.82, 0.25 },
+}
+local NEUTRAL = { 0.85, 0.72, 0.45 }
+local WAITING = { 0.5, 0.52, 0.55 }
 
 local UI = {}
 ns.UI = UI
 
-local frame, holder, front, back, nextIcon, nextHolder, cooldown, track, status
+local frame, holder, front, back, nextIcon, nextHolder, nextRing, cooldown, track, status
 local shownTexture, nextTexture
 local iconAlpha, fadeStart = 1, nil
 local ringEnd
@@ -45,13 +56,12 @@ local function roundIcon(parent, size)
     local texture = parent:CreateTexture(nil, "ARTWORK")
     texture:SetSize(size, size)
     texture:SetPoint("CENTER")
+    texture:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
     if parent.CreateMaskTexture then
         local mask = parent:CreateMaskTexture()
         mask:SetTexture(CIRCLE, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         mask:SetAllPoints(texture)
         texture:AddMaskTexture(mask)
-    else
-        texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
     return texture
 end
@@ -93,33 +103,37 @@ local function stepFade()
     if t >= 1 then
         fadeStart = nil
         front:SetAlpha(iconAlpha)
+        front:SetSize(ICON_SIZE, ICON_SIZE)
         back:SetAlpha(0)
         return
     end
-    -- Ease out so the change settles softly.
-    t = 1 - (1 - t) * (1 - t)
-    front:SetAlpha(iconAlpha * t)
-    back:SetAlpha(iconAlpha * (1 - t))
+    -- Ease out so the change settles softly; the new icon swells a little and
+    -- settles back.
+    local eased = 1 - (1 - t) * (1 - t)
+    front:SetAlpha(iconAlpha * eased)
+    back:SetAlpha(iconAlpha * (1 - eased))
+    local size = ICON_SIZE * (1 + PULSE * math.sin(math.pi * t))
+    front:SetSize(size, size)
 end
 
 -- The cooldown swipe draws the ring natively and smoothly; it is only
 -- re-anchored when the expected end moves. While waiting it is re-anchored on
 -- every refresh, which keeps it still.
 local function updateRing(state)
+    local color = state.reason and WAITING or COLORS[state.current] or NEUTRAL
     if state.mode ~= "rotating" or not ns.db.showProgress then
         cooldown:Hide()
         ringEnd = nil
         if state.mode == "fixed" then
-            track:SetVertexColor(GREEN[1], GREEN[2], GREEN[3], 0.55)
+            track:SetVertexColor(color[1], color[2], color[3], 0.9)
         else
-            track:SetVertexColor(0.2, 0.23, 0.27, 0.9)
+            track:SetVertexColor(0.16, 0.17, 0.19, 1)
         end
         return
     end
-    track:SetVertexColor(0.2, 0.23, 0.27, 0.9)
+    track:SetVertexColor(0.16, 0.17, 0.19, 1)
     cooldown:Show()
-    local color = state.reason and GREY or GREEN
-    cooldown:SetSwipeColor(color[1], color[2], color[3], color[4])
+    cooldown:SetSwipeColor(color[1], color[2], color[3], 1)
 
     local finish = GetTime() + state.remaining
     if state.reason or not ringEnd or math.abs(finish - ringEnd) > 0.05 then
@@ -128,28 +142,16 @@ local function updateRing(state)
     end
 end
 
--- The label is rewritten only when its tenth of a second or its state changes,
--- so the 30 Hz refresh does not build a new string every frame.
+-- Only says something when the rotation is not running: the ring already
+-- shows the time. Rewritten only when the reason changes.
 local lastStatusKey
 local function updateStatus(state)
-    local key, text
-    if state.reason then
-        key = state.reason
-        text = statusText(state)
-        status:SetTextColor(state.paused and 0.6 or 1, state.paused and 0.6 or 0.65, state.paused and 0.6 or 0.3)
-    elseif state.mode == "rotating" then
-        key = math.floor(state.remaining * 10 + 0.5)
-        text = L.OPT_SECONDS_FMT:format(key / 10)
-        status:SetTextColor(GREEN[1], GREEN[2], GREEN[3])
-    else
-        key = state.mode
-        text = statusText(state)
-        status:SetTextColor(0.8, 0.8, 0.8)
+    local key = state.reason or (state.mode ~= "rotating" and state.mode ~= "fixed" and state.mode) or false
+    if key == lastStatusKey then
+        return
     end
-    if key ~= lastStatusKey then
-        lastStatusKey = key
-        status:SetText(text)
-    end
+    lastStatusKey = key
+    status:SetText(key and statusText(state) or "")
 end
 
 local function Update()
@@ -181,6 +183,8 @@ local function Update()
             nextIcon:SetTexture(texture)
         end
         nextIcon:SetDesaturated(state.paused and true or false)
+        local nextColor = COLORS[state.next] or NEUTRAL
+        nextRing:SetVertexColor(nextColor[1], nextColor[2], nextColor[3], 1)
         nextHolder:Show()
     else
         nextHolder:Hide()
@@ -220,8 +224,10 @@ local function Build()
 
     -- Layers, back to front: dark disc, ring track, ring swipe, inner disc
     -- that turns the swipe into a ring, and the round icon.
-    circle(frame, "BACKGROUND", SIZE, 0.04, 0.05, 0.07, 0.85)
-    track = circle(frame, "BORDER", TRACK_SIZE, 0.2, 0.23, 0.27, 0.9)
+    local shadow = circle(frame, "BACKGROUND", SHADOW_SIZE, 0, 0, 0, 0.45)
+    shadow:SetPoint("CENTER", 0, -2)
+    circle(frame, "BACKGROUND", SIZE, 0.03, 0.03, 0.04, 0.95)
+    track = circle(frame, "BORDER", TRACK_SIZE, 0.16, 0.17, 0.19, 1)
 
     cooldown = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
     cooldown:SetSize(TRACK_SIZE, TRACK_SIZE)
@@ -237,21 +243,23 @@ local function Build()
     holder = CreateFrame("Frame", nil, frame)
     holder:SetAllPoints()
     holder:SetFrameLevel(cooldown:GetFrameLevel() + 2)
-    circle(holder, "BACKGROUND", INNER_SIZE, 0.04, 0.05, 0.07, 1)
+    circle(holder, "BACKGROUND", INNER_SIZE, 0.03, 0.03, 0.04, 1)
     front = roundIcon(holder, ICON_SIZE)
     back = roundIcon(holder, ICON_SIZE)
     back:SetAlpha(0)
 
     nextHolder = CreateFrame("Frame", nil, frame)
-    nextHolder:SetSize(NEXT_SIZE + 4, NEXT_SIZE + 4)
-    nextHolder:SetPoint("CENTER", frame, "BOTTOMRIGHT", -8, 8)
+    nextHolder:SetSize(NEXT_SIZE + 6, NEXT_SIZE + 6)
+    nextHolder:SetPoint("CENTER", frame, "BOTTOMRIGHT", -7, 7)
     nextHolder:SetFrameLevel(holder:GetFrameLevel() + 2)
-    circle(nextHolder, "BACKGROUND", NEXT_SIZE + 4, 0.2, 0.23, 0.27, 1)
+    circle(nextHolder, "BACKGROUND", NEXT_SIZE + 6, 0.03, 0.03, 0.04, 1)
+    nextRing = circle(nextHolder, "BORDER", NEXT_SIZE + 3, 1, 1, 1, 1)
     nextIcon = roundIcon(nextHolder, NEXT_SIZE)
 
     status = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    status:SetPoint("TOP", frame, "BOTTOM", 0, -2)
+    status:SetPoint("TOP", frame, "BOTTOM", 0, -4)
     status:SetShadowOffset(1, -1)
+    status:SetTextColor(0.78, 0.74, 0.66)
 
     frame:SetScript("OnClick", function(_, button)
         -- Releasing a drag also fires a click; it must not toggle the pause.

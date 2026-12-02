@@ -29,8 +29,8 @@ Al entrar al juego aparece un pequeño widget en el centro de la pantalla, un po
 
 - El **icono redondo del rastreo activo**, que se funde suavemente con el nuevo en cada cambio. Si está en pausa, se ve en gris.
 - El **icono pequeño del siguiente rastreo**, cuando la rotación está en marcha.
-- Un **anillo** alrededor del icono que se vacía hasta el siguiente cambio; se queda quieto y en gris mientras la rotación espera.
-- Una **línea de estado** debajo: los segundos que faltan para el cambio (en verde), el motivo de la pausa (En combate, En sigilo…) o «En pausa».
+- Un **aro** alrededor del icono, del color del material activo (verde hierbas, cobre minerales, dorado tesoros), que se vacía hasta el siguiente cambio; se queda quieto y en gris mientras la rotación espera.
+- Una **línea de estado** debajo que solo aparece cuando la rotación espera, con el motivo (En combate, Objetivo hostil, Descansando…) o «Pausado manualmente».
 - Un **tooltip** al pasar el ratón con el rastreo activo, el siguiente, el estado y los controles disponibles.
 
 Controles con el ratón:

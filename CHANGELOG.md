@@ -12,7 +12,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Cambiado
 
-- Nuevo aspecto del widget: disco oscuro con el icono redondo, un anillo que se vacía de forma continua hasta el siguiente cambio (quieto y en gris mientras espera) y fundido suave entre el icono anterior y el nuevo.
+- Nuevo aspecto del widget: disco oscuro con sombra y el icono redondo sin el bisel cuadrado, un aro fino del color del material activo (verde hierbas, cobre minerales, dorado tesoros) que se vacía hasta el siguiente cambio y queda quieto en gris mientras espera, y fundido con un leve pulso al cambiar de icono.
+- El texto bajo el widget ya no muestra los segundos: solo aparece cuando la rotación espera, con el motivo.
 
 ## [0.2.1] - 2026-12-02
 
