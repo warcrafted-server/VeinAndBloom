@@ -183,7 +183,7 @@ local function Update()
             nextIcon:SetTexture(texture)
         end
         nextIcon:SetDesaturated(state.paused and true or false)
-        local nextColor = COLORS[state.next] or NEUTRAL
+        local nextColor = state.reason and WAITING or COLORS[state.next] or NEUTRAL
         nextRing:SetVertexColor(nextColor[1], nextColor[2], nextColor[3], 1)
         nextHolder:Show()
     else
