@@ -7,40 +7,59 @@ local TEX_CIRCLE = MEDIA .. "CircleMask.tga"
 local TEX_DIAL = MEDIA .. "DialBase.tga"
 local TEX_RING = MEDIA .. "RingSwipe.tga"
 local TEX_BEZEL = MEDIA .. "Bezel.tga"
+local TEX_ASTRO1 = MEDIA .. "AstrolabeRing.tga"
+local TEX_ASTRO2 = MEDIA .. "AstrolabeRing2.tga"
+local TEX_POINTER = MEDIA .. "PointerTip.tga"
 local TEX_OVERLAY = MEDIA .. "IconOverlay.tga"
 local TEX_GLOW = MEDIA .. "Glow.tga"
+local TEX_WING = MEDIA .. "ChassisWing.tga"
+local TEX_BRIDGE_GLOW = MEDIA .. "BridgeGlow.tga"
+local TEX_SPARK = MEDIA .. "Spark.tga"
 local TEX_NEXT_BEZEL = MEDIA .. "NextBezel.tga"
 local TEX_PAUSE = MEDIA .. "PauseGlyph.tga"
 local TEX_PILL = MEDIA .. "Pill.tga"
 
 local SIZE = 60
-local SHADOW_SIZE = 76
-local GLOW_SIZE = 78
+local SHADOW_SIZE = 78
+local GLOW_SIZE = 80
+local ASTRO1_SIZE = 72
+local ASTRO2_SIZE = 70
+local POINTER_SIZE = 74
 local INNER_SIZE = 40
 local ICON_SIZE = 40
-local NEXT_HOLDER_SIZE = 24
-local NEXT_ICON_SIZE = 18
+
+local WING_W = 64
+local WING_H = 32
+local NEXT_OFFSET_X = 50
+local NEXT_HOLDER_SIZE = 28
+local NEXT_ICON_SIZE = 20
+local SPARK_SIZE = 16
+local SPARK_START_X = 46
+local SPARK_END_X = 16
+
 local PAUSE_SIZE = 22
 local PILL_HEIGHT = 20
 local PILL_CAP = 10
 local PILL_PADDING = 20
 local PILL_MIN_WIDTH = 44
+local HIT_EXTEND_RIGHT = -36
 
 local FALLBACK_ICON = 134400
 local TICK = 1 / 30
 local TOOLTIP_TICK = 0.25
-local FADE = 0.35
-local NEXT_FADE = 0.25
-local PULSE_DURATION = 0.45
-local PULSE_ICON = 0.08
-local PULSE_RING_GROW = 26
+local FADE = 0.38
+local NEXT_FADE = 0.26
+local SPARK_DURATION = 0.24
+local PULSE_DURATION = 0.48
+local PULSE_RING_GROW = 28
+local TWO_PI = math.pi * 2
 -- Blizzard icons carry a bevelled square frame; cropping it keeps it out of
 -- the round mask.
 local CROP = 0.09
 
--- One colour per material, so the dial tells at a glance what is tracked.
+-- One colour per material, so the astrolabe tells at a glance what is tracked.
 local COLORS = {
-    herb = { 0.38, 0.84, 0.44 },
+    herb = { 0.36, 0.86, 0.45 },
     ore = { 0.96, 0.62, 0.24 },
     treasure = { 1.00, 0.84, 0.28 },
 }
@@ -63,16 +82,24 @@ ns.UI = UI
 
 local frame, holder, front, back, pauseGlyph
 local glow, staticRing, pulseRing, bezel, hoverRim, cooldown
-local nextHolder, nextFront, nextBack, nextBezel
+local astro1, astro2, pointerTip
+local wingHolder, bridgeGlow, bridgeSpark
+local nextFront, nextBack, nextBezel
 local statusHolder, status
 
 local shownTexture, nextShownTexture
 local iconAlpha = 1
-local fadeStart, nextFadeStart, pulseStart
+local fadeStart, nextFadeStart, sparkStart, pulseStart
+local fadeSlide = false
 local ringEnd
+local currentInterval = 2.5
+local isRotatingActive = false
+local frozenProgress = 1
+local showPointer = false
 local elapsed, tooltipElapsed = 0, 0
 local dragStoppedAt = 0
 local lastStatusKey
+local lastWingVisible
 local initialized = false
 
 -- Smoothed visual state (no tables allocated per frame).
@@ -82,11 +109,18 @@ local pauseAlpha, pauseTargetAlpha = 0, 0
 local statusAlpha, statusTargetAlpha = 0, 0
 local curR, curG, curB = NEUTRAL[1], NEUTRAL[2], NEUTRAL[3]
 local tgtR, tgtG, tgtB = NEUTRAL[1], NEUTRAL[2], NEUTRAL[3]
+local curNextR, curNextG, curNextB = NEUTRAL[1], NEUTRAL[2], NEUTRAL[3]
+local tgtNextR, tgtNextG, tgtNextB = NEUTRAL[1], NEUTRAL[2], NEUTRAL[3]
 local curBezelR, curBezelG, curBezelB = BEZEL_ACTIVE[1], BEZEL_ACTIVE[2], BEZEL_ACTIVE[3]
 local tgtBezelR, tgtBezelG, tgtBezelB = BEZEL_ACTIVE[1], BEZEL_ACTIVE[2], BEZEL_ACTIVE[3]
 local glowBaseAlpha = 0
 local glowBreathing = false
+local bridgeAlphaTarget = 0
+local bridgeAlpha = 0
 local pulseR, pulseG, pulseB = NEUTRAL[1], NEUTRAL[2], NEUTRAL[3]
+local sparkR, sparkG, sparkB = NEUTRAL[1], NEUTRAL[2], NEUTRAL[3]
+local astroAngle1, astroAngle2 = 0, 0
+local astroSpeed, astroTargetSpeed, astroBoost = 0, 0, 0
 
 local function applyPoint(point)
     local p = point or ns.DEFAULT_POINT
@@ -95,13 +129,13 @@ local function applyPoint(point)
     frame:SetPoint(p[1], relative, p[3], p[4], p[5])
 end
 
-local function createTex(parent, layer, sublevel, path, size, r, g, b, a)
+local function createTex(parent, layer, sublevel, path, w, h, r, g, b, a)
     local texture = parent:CreateTexture(nil, layer)
     if sublevel then
         texture:SetDrawLayer(layer, sublevel)
     end
     texture:SetTexture(path)
-    texture:SetSize(size, size)
+    texture:SetSize(w, h or w)
     texture:SetPoint("CENTER")
     if r then
         texture:SetVertexColor(r, g, b, a or 1)
@@ -138,8 +172,9 @@ local function statusText(state)
     return L.STATE_IDLE
 end
 
--- The new icon fades in over the old one instead of replacing it at once.
-local function setIcon(texture, color)
+-- Incoming icon glides from the bridge conduit into the main lens while a spark
+-- crosses the relay and triggers a radial pulse.
+local function setIcon(texture, color, slideFromBridge)
     if texture == shownTexture then
         return
     end
@@ -150,19 +185,37 @@ local function setIcon(texture, color)
         return
     end
     shownTexture = texture
+    front:ClearAllPoints()
+    front:SetPoint("CENTER", holder, "CENTER", 0, 0)
     front:SetSize(ICON_SIZE, ICON_SIZE)
     front:SetAlpha(iconAlpha)
+
     back:SetTexture(texture)
-    back:SetSize(ICON_SIZE, ICON_SIZE)
+    back:ClearAllPoints()
+    back:SetPoint("CENTER", holder, "CENTER", slideFromBridge and 14 or 0, 0)
+    back:SetSize(slideFromBridge and (ICON_SIZE * 0.56) or ICON_SIZE, slideFromBridge and (ICON_SIZE * 0.56) or ICON_SIZE)
     back:SetAlpha(0)
     front, back = back, front
+
     local now = GetTime()
     fadeStart = now
+    fadeSlide = slideFromBridge and true or false
+    astroBoost = 2.4
+
     pulseStart = now
     pulseR, pulseG, pulseB = color[1], color[2], color[3]
-    pulseRing:SetVertexColor(pulseR, pulseG, pulseB, 0.65)
+    pulseRing:SetVertexColor(pulseR, pulseG, pulseB, 0.68)
     pulseRing:SetSize(SIZE, SIZE)
     pulseRing:Show()
+
+    if slideFromBridge and wingHolder:IsShown() then
+        sparkStart = now
+        sparkR, sparkG, sparkB = color[1], color[2], color[3]
+        bridgeSpark:SetVertexColor(sparkR, sparkG, sparkB, 1)
+        bridgeSpark:ClearAllPoints()
+        bridgeSpark:SetPoint("CENTER", frame, "CENTER", SPARK_START_X, 0)
+        bridgeSpark:Show()
+    end
 end
 
 local function setNextIcon(texture)
@@ -176,8 +229,10 @@ local function setNextIcon(texture)
         return
     end
     nextShownTexture = texture
+    nextFront:SetSize(NEXT_ICON_SIZE, NEXT_ICON_SIZE)
     nextFront:SetAlpha(1)
     nextBack:SetTexture(texture)
+    nextBack:SetSize(NEXT_ICON_SIZE * 0.72, NEXT_ICON_SIZE * 0.72)
     nextBack:SetAlpha(0)
     nextFront, nextBack = nextBack, nextFront
     nextFadeStart = GetTime()
@@ -187,29 +242,66 @@ local function stepFade(now)
     local t = (now - fadeStart) / FADE
     if t >= 1 then
         fadeStart = nil
+        fadeSlide = false
+        front:ClearAllPoints()
+        front:SetPoint("CENTER", holder, "CENTER", 0, 0)
         front:SetAlpha(iconAlpha)
         front:SetSize(ICON_SIZE, ICON_SIZE)
+        back:ClearAllPoints()
+        back:SetPoint("CENTER", holder, "CENTER", 0, 0)
+        back:SetSize(ICON_SIZE, ICON_SIZE)
         back:SetAlpha(0)
         return
     end
-    local eased = 1 - (1 - t) * (1 - t)
+    local inv = 1 - t
+    local eased = 1 - inv * inv * inv
     front:SetAlpha(iconAlpha * eased)
     back:SetAlpha(iconAlpha * (1 - eased))
-    local size = ICON_SIZE * (1 + PULSE_ICON * math.sin(math.pi * t))
-    front:SetSize(size, size)
+
+    if fadeSlide then
+        local inX = 14 * (1 - eased)
+        local outX = -7 * eased
+        local inScale = 0.56 + 0.44 * eased + 0.06 * math.sin(math.pi * t)
+        local outScale = 1 - 0.22 * eased
+        front:SetPoint("CENTER", holder, "CENTER", inX, 0)
+        front:SetSize(ICON_SIZE * inScale, ICON_SIZE * inScale)
+        back:SetPoint("CENTER", holder, "CENTER", outX, 0)
+        back:SetSize(ICON_SIZE * outScale, ICON_SIZE * outScale)
+    else
+        local size = ICON_SIZE * (1 + 0.08 * math.sin(math.pi * t))
+        front:SetSize(size, size)
+    end
 end
 
 local function stepNextFade(now)
     local t = (now - nextFadeStart) / NEXT_FADE
     if t >= 1 then
         nextFadeStart = nil
+        nextFront:SetSize(NEXT_ICON_SIZE, NEXT_ICON_SIZE)
         nextFront:SetAlpha(1)
+        nextBack:SetSize(NEXT_ICON_SIZE, NEXT_ICON_SIZE)
         nextBack:SetAlpha(0)
         return
     end
     local eased = 1 - (1 - t) * (1 - t)
+    local size = NEXT_ICON_SIZE * (0.72 + 0.28 * eased + 0.07 * math.sin(math.pi * t))
     nextFront:SetAlpha(eased)
+    nextFront:SetSize(size, size)
     nextBack:SetAlpha(1 - eased)
+end
+
+local function stepSpark(now)
+    local t = (now - sparkStart) / SPARK_DURATION
+    if t >= 1 then
+        sparkStart = nil
+        bridgeSpark:Hide()
+        return
+    end
+    local eased = 1 - (1 - t) * (1 - t)
+    local x = SPARK_START_X + (SPARK_END_X - SPARK_START_X) * eased
+    local alpha = math.sin(math.pi * t)
+    bridgeSpark:SetPoint("CENTER", frame, "CENTER", x, 0)
+    bridgeSpark:SetVertexColor(sparkR, sparkG, sparkB, alpha)
 end
 
 local function stepPulse(now)
@@ -221,7 +313,7 @@ local function stepPulse(now)
     end
     local eased = 1 - (1 - t) * (1 - t)
     local size = SIZE + PULSE_RING_GROW * eased
-    local alpha = 0.65 * (1 - eased) * (1 - eased)
+    local alpha = 0.68 * (1 - eased) * (1 - eased)
     pulseRing:SetSize(size, size)
     pulseRing:SetVertexColor(pulseR, pulseG, pulseB, alpha)
 end
@@ -229,7 +321,6 @@ end
 local function stepVisuals(delta, now)
     local rate = math.min(delta * 10, 1)
 
-    -- Smooth color transition for glow and bezel.
     if math.abs(curR - tgtR) > 0.003 or math.abs(curG - tgtG) > 0.003 or math.abs(curB - tgtB) > 0.003 then
         curR = curR + (tgtR - curR) * rate
         curG = curG + (tgtG - curG) * rate
@@ -237,6 +328,15 @@ local function stepVisuals(delta, now)
     else
         curR, curG, curB = tgtR, tgtG, tgtB
     end
+
+    if math.abs(curNextR - tgtNextR) > 0.003 or math.abs(curNextG - tgtNextG) > 0.003 or math.abs(curNextB - tgtNextB) > 0.003 then
+        curNextR = curNextR + (tgtNextR - curNextR) * rate
+        curNextG = curNextG + (tgtNextG - curNextG) * rate
+        curNextB = curNextB + (tgtNextB - curNextB) * rate
+    else
+        curNextR, curNextG, curNextB = tgtNextR, tgtNextG, tgtNextB
+    end
+    nextBezel:SetVertexColor(curNextR, curNextG, curNextB, 1)
 
     if math.abs(curBezelR - tgtBezelR) > 0.003 or math.abs(curBezelG - tgtBezelG) > 0.003 or math.abs(curBezelB - tgtBezelB) > 0.003 then
         curBezelR = curBezelR + (tgtBezelR - curBezelR) * rate
@@ -247,6 +347,45 @@ local function stepVisuals(delta, now)
     end
     bezel:SetVertexColor(curBezelR, curBezelG, curBezelB, 1)
 
+    -- Astrolabe rings rotate softly while active and coast to a stop when paused.
+    astroSpeed = astroSpeed + (astroTargetSpeed - astroSpeed) * math.min(delta * 6, 1)
+    if astroBoost > 0.01 then
+        astroBoost = astroBoost * math.max(0, 1 - delta * 6)
+    else
+        astroBoost = 0
+    end
+    local totalSpeed = astroSpeed + astroBoost
+    if totalSpeed > 0.002 then
+        astroAngle1 = (astroAngle1 + delta * 0.28 * totalSpeed) % TWO_PI
+        astroAngle2 = (astroAngle2 - delta * 0.16 * (astroSpeed + astroBoost * 0.5)) % TWO_PI
+        if astro1.SetRotation then
+            astro1:SetRotation(astroAngle1)
+            astro2:SetRotation(astroAngle2)
+        end
+    end
+    astro1:SetVertexColor(curR, curG, curB, 0.35 + 0.35 * math.min(astroSpeed, 1))
+    astro2:SetVertexColor(curBezelR, curBezelG, curBezelB, 0.28 + 0.22 * math.min(astroSpeed, 1))
+
+    -- Comet pointer tracks the exact leading edge of the progress ring.
+    if showPointer and pointerTip.SetRotation then
+        local prog = frozenProgress
+        if isRotatingActive and ringEnd and currentInterval > 0 then
+            local rem = ringEnd - now
+            if rem < 0 then
+                rem = 0
+            elseif rem > currentInterval then
+                rem = currentInterval
+            end
+            prog = rem / currentInterval
+        end
+        pointerTip:SetRotation(-(1 - prog) * TWO_PI)
+        pointerTip:SetVertexColor(curR * 0.55 + 0.45, curG * 0.55 + 0.45, curB * 0.55 + 0.45, isRotatingActive and 0.95 or 0.45)
+        pointerTip:Show()
+    else
+        pointerTip:Hide()
+    end
+
+    -- Conduit glow and outer aura.
     local breath = glowBreathing and (0.06 * math.sin(now * 2.4)) or 0
     local gAlpha = math.max(0, glowBaseAlpha + breath)
     if gAlpha > 0.005 then
@@ -256,6 +395,19 @@ local function stepVisuals(delta, now)
         glow:Hide()
     end
 
+    if math.abs(bridgeAlpha - bridgeAlphaTarget) > 0.005 then
+        bridgeAlpha = bridgeAlpha + (bridgeAlphaTarget - bridgeAlpha) * rate
+    else
+        bridgeAlpha = bridgeAlphaTarget
+    end
+    if bridgeAlpha > 0.005 and wingHolder:IsShown() then
+        local pulse = glowBreathing and (0.08 * math.sin(now * 3.0)) or 0
+        bridgeGlow:SetVertexColor(curNextR * 0.6 + curR * 0.4, curNextG * 0.6 + curG * 0.4, curNextB * 0.6 + curB * 0.4, math.max(0, bridgeAlpha + pulse))
+        bridgeGlow:Show()
+    else
+        bridgeGlow:Hide()
+    end
+
     local hoverTarget = isHovered and 1 or 0
     if math.abs(hoverAlpha - hoverTarget) > 0.005 then
         hoverAlpha = hoverAlpha + (hoverTarget - hoverAlpha) * rate
@@ -263,7 +415,7 @@ local function stepVisuals(delta, now)
         hoverAlpha = hoverTarget
     end
     if hoverAlpha > 0.005 then
-        hoverRim:SetVertexColor(curR * 0.6 + 0.4, curG * 0.6 + 0.4, curB * 0.6 + 0.4, hoverAlpha * 0.42)
+        hoverRim:SetVertexColor(curR * 0.55 + 0.45, curG * 0.55 + 0.45, curB * 0.55 + 0.45, hoverAlpha * 0.45)
         hoverRim:Show()
     else
         hoverRim:Hide()
@@ -275,7 +427,7 @@ local function stepVisuals(delta, now)
         pauseAlpha = pauseTargetAlpha
     end
     if pauseAlpha > 0.005 then
-        pauseGlyph:SetAlpha(pauseAlpha * 0.92)
+        pauseGlyph:SetAlpha(pauseAlpha * 0.94)
         pauseGlyph:Show()
     else
         pauseGlyph:Hide()
@@ -298,11 +450,16 @@ end
 -- re-anchored when the expected end moves. While waiting it is re-anchored on
 -- every refresh, which keeps it still.
 local function updateRing(state, color)
+    currentInterval = state.interval or 2.5
+    frozenProgress = state.progress or 0
+    isRotatingActive = (state.mode == "rotating" and not state.reason)
+
     if state.mode ~= "rotating" or not ns.db.showProgress then
         cooldown:Hide()
+        showPointer = false
         ringEnd = nil
         if state.mode == "fixed" then
-            staticRing:SetVertexColor(color[1], color[2], color[3], state.reason and 0.55 or 0.90)
+            staticRing:SetVertexColor(color[1], color[2], color[3], state.reason and 0.52 or 0.90)
             staticRing:Show()
         else
             staticRing:Hide()
@@ -311,7 +468,8 @@ local function updateRing(state, color)
     end
     staticRing:Hide()
     cooldown:Show()
-    cooldown:SetSwipeColor(color[1], color[2], color[3], state.reason and 0.72 or 0.96)
+    showPointer = true
+    cooldown:SetSwipeColor(color[1], color[2], color[3], state.reason and 0.68 or 0.94)
 
     local finish = GetTime() + state.remaining
     if state.reason or not ringEnd or math.abs(finish - ringEnd) > 0.05 then
@@ -320,8 +478,14 @@ local function updateRing(state, color)
     end
 end
 
--- Only shows the status capsule when the rotation is not actively running.
-local function updateStatus(state)
+-- Only shows the integrated status plate when the rotation is not actively running.
+local function updateStatus(state, wingVisible)
+    if wingVisible ~= lastWingVisible then
+        lastWingVisible = wingVisible
+        statusHolder:ClearAllPoints()
+        statusHolder:SetPoint("TOP", frame, "BOTTOM", wingVisible and 18 or 0, -7)
+    end
+
     local key = state.reason or (state.mode ~= "rotating" and state.mode ~= "fixed" and state.mode) or false
     if key == lastStatusKey then
         return
@@ -361,8 +525,26 @@ local function Update()
         accentColor = materialColor
     end
 
+    local wingVisible = (state.mode == "rotating" and state.next) and true or false
+    if wingVisible then
+        setNextIcon(ns.Core:GetIcon(state.next))
+        nextFront:SetDesaturated(state.paused and true or false)
+        nextBack:SetDesaturated(state.paused and true or false)
+        local nextColor = state.reason and WAITING or COLORS[state.next] or NEUTRAL
+        tgtNextR, tgtNextG, tgtNextB = nextColor[1], nextColor[2], nextColor[3]
+        wingHolder:SetAlpha(state.paused and 0.78 or 1)
+        wingHolder:Show()
+        frame:SetHitRectInsets(0, HIT_EXTEND_RIGHT, 0, 0)
+    else
+        nextFadeStart = nil
+        sparkStart = nil
+        bridgeSpark:Hide()
+        wingHolder:Hide()
+        frame:SetHitRectInsets(0, 0, 0, 0)
+    end
+
     if state.paused then
-        iconAlpha = 0.58
+        iconAlpha = 0.56
     elseif state.reason then
         iconAlpha = 0.78
     else
@@ -373,22 +555,9 @@ local function Update()
     pauseTargetAlpha = state.paused and 1 or 0
 
     local kind = state.current or state.next
-    setIcon(kind and ns.Core:GetIcon(kind) or FALLBACK_ICON, materialColor)
+    setIcon(kind and ns.Core:GetIcon(kind) or FALLBACK_ICON, materialColor, wingVisible)
     if not fadeStart then
         front:SetAlpha(iconAlpha)
-    end
-
-    if state.mode == "rotating" and state.next then
-        setNextIcon(ns.Core:GetIcon(state.next))
-        nextFront:SetDesaturated(state.paused and true or false)
-        nextBack:SetDesaturated(state.paused and true or false)
-        local nextColor = state.reason and WAITING or COLORS[state.next] or NEUTRAL
-        nextBezel:SetVertexColor(nextColor[1], nextColor[2], nextColor[3], 1)
-        nextHolder:SetAlpha(state.paused and 0.75 or 1)
-        nextHolder:Show()
-    else
-        nextFadeStart = nil
-        nextHolder:Hide()
     end
 
     tgtR, tgtG, tgtB = accentColor[1], accentColor[2], accentColor[3]
@@ -396,28 +565,39 @@ local function Update()
     tgtBezelR, tgtBezelG, tgtBezelB = bezelTarget[1], bezelTarget[2], bezelTarget[3]
 
     if state.reason == "combat" then
-        glowBaseAlpha = 0.24
+        glowBaseAlpha = 0.25
         glowBreathing = false
+        bridgeAlphaTarget = 0.35
+        astroTargetSpeed = 0
     elseif state.reason or state.mode == "idle" or state.mode == "unavailable" then
         glowBaseAlpha = 0
         glowBreathing = false
+        bridgeAlphaTarget = 0
+        astroTargetSpeed = 0
     elseif state.mode == "fixed" then
         glowBaseAlpha = 0.18
         glowBreathing = false
+        bridgeAlphaTarget = 0
+        astroTargetSpeed = 0.45
     else
-        glowBaseAlpha = 0.22
+        glowBaseAlpha = 0.24
         glowBreathing = true
+        bridgeAlphaTarget = 0.42
+        astroTargetSpeed = 1.0
     end
 
     updateRing(state, accentColor)
-    updateStatus(state)
+    updateStatus(state, wingVisible)
 
     if not initialized then
         initialized = true
         curR, curG, curB = tgtR, tgtG, tgtB
+        curNextR, curNextG, curNextB = tgtNextR, tgtNextG, tgtNextB
         curBezelR, curBezelG, curBezelB = tgtBezelR, tgtBezelG, tgtBezelB
         pauseAlpha = pauseTargetAlpha
         statusAlpha = statusTargetAlpha
+        bridgeAlpha = bridgeAlphaTarget
+        astroSpeed = astroTargetSpeed
         stepVisuals(1, GetTime())
     end
 
@@ -474,20 +654,65 @@ local function Build()
     frame:RegisterForDrag("LeftButton")
     frame:EnableMouseWheel(true)
 
-    local shadow = createTex(frame, "BACKGROUND", 0, TEX_SHADOW, SHADOW_SIZE, 0, 0, 0, 0.72)
+    local shadow = createTex(frame, "BACKGROUND", 0, TEX_SHADOW, SHADOW_SIZE, SHADOW_SIZE, 0, 0, 0, 0.72)
     shadow:ClearAllPoints()
     shadow:SetPoint("CENTER", 0, -3)
 
-    glow = createTex(frame, "BACKGROUND", 1, TEX_GLOW, GLOW_SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0)
+    glow = createTex(frame, "BACKGROUND", 1, TEX_GLOW, GLOW_SIZE, GLOW_SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0)
     glow:SetBlendMode("ADD")
     glow:Hide()
 
-    pulseRing = createTex(frame, "BACKGROUND", 2, TEX_RING, SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0)
+    pulseRing = createTex(frame, "BACKGROUND", 2, TEX_RING, SIZE, SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0)
     pulseRing:SetBlendMode("ADD")
     pulseRing:Hide()
 
-    createTex(frame, "BACKGROUND", 3, TEX_DIAL, SIZE)
-    staticRing = createTex(frame, "BORDER", 1, TEX_RING, SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0.9)
+    -- Lateral relay wing + satellite gem chamber (anchored to the right of the main astrolabe).
+    wingHolder = CreateFrame("Frame", nil, frame)
+    wingHolder:SetAllPoints()
+    wingHolder:SetFrameLevel(frame:GetFrameLevel())
+    wingHolder:Hide()
+
+    local wingShadow = createTex(wingHolder, "BACKGROUND", 0, TEX_SHADOW, NEXT_HOLDER_SIZE + 10, NEXT_HOLDER_SIZE + 10, 0, 0, 0, 0.58)
+    wingShadow:ClearAllPoints()
+    wingShadow:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, -2)
+
+    local wingChassis = createTex(wingHolder, "BACKGROUND", 2, TEX_WING, WING_W, WING_H)
+    wingChassis:ClearAllPoints()
+    wingChassis:SetPoint("LEFT", frame, "CENTER", 8, 0)
+
+    bridgeGlow = createTex(wingHolder, "BORDER", 0, TEX_BRIDGE_GLOW, WING_W, WING_H, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0)
+    bridgeGlow:ClearAllPoints()
+    bridgeGlow:SetPoint("LEFT", frame, "CENTER", 8, 0)
+    bridgeGlow:SetBlendMode("ADD")
+    bridgeGlow:Hide()
+
+    bridgeSpark = createTex(wingHolder, "OVERLAY", 2, TEX_SPARK, SPARK_SIZE, SPARK_SIZE, 1, 1, 1, 0)
+    bridgeSpark:SetBlendMode("ADD")
+    bridgeSpark:Hide()
+
+    local nextDisc = createTex(wingHolder, "BACKGROUND", 3, TEX_CIRCLE, NEXT_HOLDER_SIZE - 4, NEXT_HOLDER_SIZE - 4, 0.04, 0.05, 0.06, 0.98)
+    nextDisc:ClearAllPoints()
+    nextDisc:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
+
+    nextFront = createRoundIcon(wingHolder, NEXT_ICON_SIZE)
+    nextFront:ClearAllPoints()
+    nextFront:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
+    nextBack = createRoundIcon(wingHolder, NEXT_ICON_SIZE)
+    nextBack:ClearAllPoints()
+    nextBack:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
+    nextBack:SetAlpha(0)
+
+    local nextLens = createTex(wingHolder, "ARTWORK", 2, TEX_OVERLAY, NEXT_ICON_SIZE, NEXT_ICON_SIZE)
+    nextLens:ClearAllPoints()
+    nextLens:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
+
+    nextBezel = createTex(wingHolder, "OVERLAY", 1, TEX_NEXT_BEZEL, NEXT_HOLDER_SIZE, NEXT_HOLDER_SIZE, 1, 1, 1, 1)
+    nextBezel:ClearAllPoints()
+    nextBezel:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
+
+    -- Main astrolabe layers.
+    createTex(frame, "BACKGROUND", 3, TEX_DIAL, SIZE, SIZE)
+    staticRing = createTex(frame, "BORDER", 1, TEX_RING, SIZE, SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0.9)
     staticRing:Hide()
 
     cooldown = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
@@ -504,37 +729,32 @@ local function Build()
     holder = CreateFrame("Frame", nil, frame)
     holder:SetAllPoints()
     holder:SetFrameLevel(cooldown:GetFrameLevel() + 2)
-    createTex(holder, "BACKGROUND", 0, TEX_CIRCLE, INNER_SIZE, 0.04, 0.05, 0.06, 1)
+    createTex(holder, "BACKGROUND", 0, TEX_CIRCLE, INNER_SIZE, INNER_SIZE, 0.04, 0.05, 0.06, 1)
     front = createRoundIcon(holder, ICON_SIZE)
     back = createRoundIcon(holder, ICON_SIZE)
     back:SetAlpha(0)
-    createTex(holder, "ARTWORK", 2, TEX_OVERLAY, ICON_SIZE)
-    bezel = createTex(holder, "OVERLAY", 1, TEX_BEZEL, SIZE, BEZEL_ACTIVE[1], BEZEL_ACTIVE[2], BEZEL_ACTIVE[3], 1)
+    createTex(holder, "ARTWORK", 2, TEX_OVERLAY, ICON_SIZE, ICON_SIZE)
 
-    hoverRim = createTex(holder, "OVERLAY", 2, TEX_GLOW, SIZE + 4, 1, 1, 1, 0)
+    astro1 = createTex(holder, "OVERLAY", 0, TEX_ASTRO1, ASTRO1_SIZE, ASTRO1_SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0.65)
+    astro2 = createTex(holder, "OVERLAY", 0, TEX_ASTRO2, ASTRO2_SIZE, ASTRO2_SIZE, BEZEL_ACTIVE[1], BEZEL_ACTIVE[2], BEZEL_ACTIVE[3], 0.45)
+    bezel = createTex(holder, "OVERLAY", 1, TEX_BEZEL, SIZE, SIZE, BEZEL_ACTIVE[1], BEZEL_ACTIVE[2], BEZEL_ACTIVE[3], 1)
+
+    pointerTip = createTex(holder, "OVERLAY", 2, TEX_POINTER, POINTER_SIZE, POINTER_SIZE, 1, 1, 1, 0.95)
+    pointerTip:SetBlendMode("ADD")
+    pointerTip:Hide()
+
+    hoverRim = createTex(holder, "OVERLAY", 2, TEX_GLOW, SIZE + 6, SIZE + 6, 1, 1, 1, 0)
     hoverRim:SetBlendMode("ADD")
     hoverRim:Hide()
 
-    pauseGlyph = createTex(holder, "OVERLAY", 3, TEX_PAUSE, PAUSE_SIZE)
+    pauseGlyph = createTex(holder, "OVERLAY", 3, TEX_PAUSE, PAUSE_SIZE, PAUSE_SIZE)
     pauseGlyph:Hide()
 
-    nextHolder = CreateFrame("Frame", nil, frame)
-    nextHolder:SetSize(NEXT_HOLDER_SIZE, NEXT_HOLDER_SIZE)
-    nextHolder:SetPoint("CENTER", frame, "BOTTOMRIGHT", -6, 6)
-    nextHolder:SetFrameLevel(holder:GetFrameLevel() + 2)
-    local nextShadow = createTex(nextHolder, "BACKGROUND", 0, TEX_SHADOW, NEXT_HOLDER_SIZE + 6, 0, 0, 0, 0.65)
-    nextShadow:ClearAllPoints()
-    nextShadow:SetPoint("CENTER", 0, -1)
-    createTex(nextHolder, "BACKGROUND", 1, TEX_CIRCLE, NEXT_HOLDER_SIZE - 2, 0.04, 0.05, 0.06, 0.98)
-    nextFront = createRoundIcon(nextHolder, NEXT_ICON_SIZE)
-    nextBack = createRoundIcon(nextHolder, NEXT_ICON_SIZE)
-    nextBack:SetAlpha(0)
-    nextBezel = createTex(nextHolder, "OVERLAY", 1, TEX_NEXT_BEZEL, NEXT_HOLDER_SIZE, 1, 1, 1, 1)
-
+    -- Integrated status plate below the instrument.
     statusHolder = CreateFrame("Frame", nil, frame)
     statusHolder:SetHeight(PILL_HEIGHT)
     statusHolder:SetWidth(PILL_MIN_WIDTH)
-    statusHolder:SetPoint("TOP", frame, "BOTTOM", 0, -6)
+    statusHolder:SetPoint("TOP", frame, "BOTTOM", 0, -7)
     statusHolder:SetFrameLevel(holder:GetFrameLevel() + 1)
     statusHolder:Hide()
 
@@ -614,6 +834,9 @@ local function Build()
         end
         if nextFadeStart then
             stepNextFade(now)
+        end
+        if sparkStart then
+            stepSpark(now)
         end
         if pulseStart then
             stepPulse(now)
