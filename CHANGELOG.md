@@ -14,6 +14,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 - Nuevo aspecto del widget: disco oscuro con sombra y el icono redondo sin el bisel cuadrado, un aro fino del color del material activo (verde hierbas, cobre minerales, dorado tesoros) que se vacía hasta el siguiente cambio y queda quieto en gris mientras espera, y fundido con un leve pulso al cambiar de icono.
 - El texto bajo el widget ya no muestra los segundos: solo aparece cuando la rotación espera, con el motivo.
+- Rediseño visual del widget con texturas originales en `Media/`: medallón con dial de brújula y bisel metálico, reflejo vítreo sobre el icono, halo ambiental con respiración suave, onda expansiva al cambiar de rastreo, glifo de pausa centrado, cápsula translúcida para el texto de estado, realce al pasar el ratón y tooltip con colores por estado y material.
 
 ## [0.2.1] - 2026-12-02
 
