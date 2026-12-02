@@ -76,4 +76,4 @@ Resumen (summary), una línea en inglés:
 Auto-switches Find Herbs and Find Minerals for WoW Forever, with a small widget that shows the active tracking and the time to the next switch.
 ```
 
-Después de crearlo: copiar el **Project ID** (columna derecha de la página del proyecto) para `## X-Curse-Project-ID` del `.toc`, y crear un token en https://legacy.curseforge.com/account/api-tokens para el secreto `CF_API_KEY` del repo de GitHub.
+Después de crearlo: copiar el **Project ID** (columna derecha de la página del proyecto) para `## X-Curse-Project-ID` del `.toc`, y crear un token en tu cuenta de CurseForge (apartado «API tokens»; si ya tienes el de FishForever, sirve el mismo) para el secreto `CF_API_KEY` del repo de GitHub.
