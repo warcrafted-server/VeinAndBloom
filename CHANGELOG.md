@@ -6,6 +6,10 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Lint: luacheck ya no avisa de argumentos sin usar ni del `self` implícito (habituales en los callbacks de WoW).
+
 ## [0.2.0] - 2026-12-02
 
 ### Añadido
