@@ -645,28 +645,10 @@ local function UpdateTooltip(state)
     GameTooltip:Show()
 end
 
-local function Build()
-    frame = CreateFrame("Button", nil, UIParent)
-    frame:SetSize(SIZE, SIZE)
-    frame:SetMovable(true)
-    frame:SetClampedToScreen(true)
-    frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    frame:RegisterForDrag("LeftButton")
-    frame:EnableMouseWheel(true)
+-- Built in parts: Lua 5.1 allows at most 60 upvalues per function.
 
-    local shadow = createTex(frame, "BACKGROUND", 0, TEX_SHADOW, SHADOW_SIZE, SHADOW_SIZE, 0, 0, 0, 0.72)
-    shadow:ClearAllPoints()
-    shadow:SetPoint("CENTER", 0, -3)
-
-    glow = createTex(frame, "BACKGROUND", 1, TEX_GLOW, GLOW_SIZE, GLOW_SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0)
-    glow:SetBlendMode("ADD")
-    glow:Hide()
-
-    pulseRing = createTex(frame, "BACKGROUND", 2, TEX_RING, SIZE, SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0)
-    pulseRing:SetBlendMode("ADD")
-    pulseRing:Hide()
-
-    -- Lateral relay wing + satellite gem chamber (anchored to the right of the main astrolabe).
+-- Lateral relay wing + satellite gem chamber (anchored to the right of the main astrolabe).
+local function buildWing()
     wingHolder = CreateFrame("Frame", nil, frame)
     wingHolder:SetAllPoints()
     wingHolder:SetFrameLevel(frame:GetFrameLevel())
@@ -709,8 +691,10 @@ local function Build()
     nextBezel = createTex(wingHolder, "OVERLAY", 1, TEX_NEXT_BEZEL, NEXT_HOLDER_SIZE, NEXT_HOLDER_SIZE, 1, 1, 1, 1)
     nextBezel:ClearAllPoints()
     nextBezel:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
+end
 
-    -- Main astrolabe layers.
+-- Main astrolabe layers.
+local function buildMain()
     createTex(frame, "BACKGROUND", 3, TEX_DIAL, SIZE, SIZE)
     staticRing = createTex(frame, "BORDER", 1, TEX_RING, SIZE, SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0.9)
     staticRing:Hide()
@@ -749,8 +733,10 @@ local function Build()
 
     pauseGlyph = createTex(holder, "OVERLAY", 3, TEX_PAUSE, PAUSE_SIZE, PAUSE_SIZE)
     pauseGlyph:Hide()
+end
 
-    -- Integrated status plate below the instrument.
+-- Integrated status plate below the instrument.
+local function buildStatus()
     statusHolder = CreateFrame("Frame", nil, frame)
     statusHolder:SetHeight(PILL_HEIGHT)
     statusHolder:SetWidth(PILL_MIN_WIDTH)
@@ -780,7 +766,9 @@ local function Build()
     status:SetPoint("CENTER", statusHolder, "CENTER", 0, 0.5)
     status:SetShadowOffset(1, -1)
     status:SetTextColor(0.84, 0.87, 0.92)
+end
 
+local function setScripts()
     frame:SetScript("OnClick", function(_, button)
         -- Releasing a drag also fires a click; it must not toggle the pause.
         if GetTime() - dragStoppedAt < 0.2 then
@@ -855,6 +843,33 @@ local function Build()
             UpdateTooltip(state)
         end
     end)
+end
+
+local function Build()
+    frame = CreateFrame("Button", nil, UIParent)
+    frame:SetSize(SIZE, SIZE)
+    frame:SetMovable(true)
+    frame:SetClampedToScreen(true)
+    frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    frame:RegisterForDrag("LeftButton")
+    frame:EnableMouseWheel(true)
+
+    local shadow = createTex(frame, "BACKGROUND", 0, TEX_SHADOW, SHADOW_SIZE, SHADOW_SIZE, 0, 0, 0, 0.72)
+    shadow:ClearAllPoints()
+    shadow:SetPoint("CENTER", 0, -3)
+
+    glow = createTex(frame, "BACKGROUND", 1, TEX_GLOW, GLOW_SIZE, GLOW_SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0)
+    glow:SetBlendMode("ADD")
+    glow:Hide()
+
+    pulseRing = createTex(frame, "BACKGROUND", 2, TEX_RING, SIZE, SIZE, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0)
+    pulseRing:SetBlendMode("ADD")
+    pulseRing:Hide()
+
+    buildWing()
+    buildMain()
+    buildStatus()
+    setScripts()
 
     applyPoint(ns.db.point)
     UI:ApplySettings()
