@@ -25,11 +25,12 @@ El cambio se hace con la API de rastreo del minimapa (`C_Minimap.SetTracking`), 
 
 ### El widget flotante
 
-Al entrar al juego aparece un pequeño widget debajo del minimapa con:
+Al entrar al juego aparece un pequeño widget en el centro de la pantalla, un poco por debajo del personaje, con:
 
 - El **icono del rastreo activo**. Si está en pausa, el icono se ve en gris.
 - El **icono pequeño del siguiente rastreo**, cuando la rotación está en marcha.
 - Una **barra de progreso** con el tiempo que queda hasta el siguiente cambio.
+- Una **línea de estado** debajo: los segundos que faltan para el cambio (en verde), el motivo de la pausa (En combate, En sigilo…) o «En pausa».
 - Un **tooltip** al pasar el ratón con el rastreo activo, el siguiente, el estado y los controles disponibles.
 
 Controles con el ratón:
@@ -53,6 +54,7 @@ Los comandos son `/vb` y `/veinandbloom` (equivalentes).
 | --- | --- |
 | `/vb` | Abre las opciones. |
 | `/vb toggle` | Pausa o reanuda la rotación. |
+| `/vb status` | Escribe en el chat el estado, el rastreo activo y el siguiente. |
 | `/vb 5` | Cambia el intervalo a 5 segundos (admite de 1,5 a 30). |
 | `/vb reset` | Devuelve el widget a su posición por defecto. |
 | `/vb show` | Muestra u oculta el widget. |
@@ -77,7 +79,7 @@ Las opciones están en **Opciones > AddOns > VeinAndBloom** (o con clic derecho 
 - **Bloquear posición:** evita moverlo sin querer al arrastrarlo.
 - **Mostrar barra de progreso:** enseña cuánto queda para el siguiente cambio.
 - **Escala:** tamaño del widget, de 0,5 a 2.
-- **Restablecer posición:** lo devuelve a su sitio, debajo del minimapa.
+- **Restablecer posición:** lo devuelve a su sitio, en el centro de la pantalla.
 
 ### Chat
 

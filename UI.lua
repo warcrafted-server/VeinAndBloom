@@ -12,7 +12,7 @@ local TOOLTIP_TICK = 0.25
 local UI = {}
 ns.UI = UI
 
-local frame, icon, nextFrame, nextIcon, bar
+local frame, icon, nextFrame, nextIcon, bar, status
 local iconTexture, nextTexture
 local elapsed, tooltipElapsed = 0, 0
 local dragStoppedAt = 0
@@ -43,6 +43,30 @@ local function setIcon(texture)
         iconTexture = texture
         icon:SetTexture(texture)
         icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+end
+
+-- The label is rewritten only when its tenth of a second or its state changes,
+-- so the 30 Hz refresh does not build a new string every frame.
+local lastStatusKey
+local function updateStatus(state)
+    local key, text
+    if state.reason then
+        key = state.reason
+        text = statusText(state)
+        status:SetTextColor(state.paused and 0.6 or 1, state.paused and 0.6 or 0.65, state.paused and 0.6 or 0.3)
+    elseif state.mode == "rotating" then
+        key = math.floor(state.remaining * 10 + 0.5)
+        text = L.OPT_SECONDS_FMT:format(key / 10)
+        status:SetTextColor(0.5, 0.85, 0.65)
+    else
+        key = state.mode
+        text = statusText(state)
+        status:SetTextColor(0.8, 0.8, 0.8)
+    end
+    if key ~= lastStatusKey then
+        lastStatusKey = key
+        status:SetText(text)
     end
 end
 
@@ -91,6 +115,7 @@ local function Update()
         bar:Hide()
     end
 
+    updateStatus(state)
     return state
 end
 
@@ -131,6 +156,10 @@ local function Build()
     icon = frame:CreateTexture(nil, "ARTWORK")
     icon:SetSize(ICON_SIZE, ICON_SIZE)
     icon:SetPoint("TOP", 0, -2)
+
+    status = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    status:SetPoint("TOP", frame, "BOTTOM", 0, -3)
+    status:SetShadowOffset(1, -1)
 
     -- Kept above the progress bar so the bar stays readable.
     nextFrame = CreateFrame("Frame", nil, frame, "BackdropTemplate")

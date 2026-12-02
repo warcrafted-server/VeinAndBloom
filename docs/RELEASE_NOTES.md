@@ -1,3 +1,27 @@
+## 0.2.0 (2026-12-02)
+
+### Added
+- Status line under the widget: seconds to the next switch, why it is paused, or "Paused".
+- `/vb status` prints the state, the active tracking and the next one in the chat.
+
+### Changed
+- The widget now starts in the centre of the screen: below the minimap it was hidden by quest trackers.
+
+### Fixed
+- The check boxes in the options panel looked distorted.
+
+## 0.2.0 (2026-12-02)
+
+### Añadido
+- Línea de estado bajo el widget: segundos hasta el siguiente cambio, motivo de la pausa o «En pausa».
+- `/vb status` escribe en el chat el estado, el rastreo activo y el siguiente.
+
+### Cambiado
+- El widget aparece por defecto en el centro de la pantalla: bajo el minimapa quedaba tapado por los rastreadores de misiones.
+
+### Corregido
+- Las casillas del panel de opciones se veían deformadas.
+
 ## 0.1.0 (2026-12-02)
 
 ### Added

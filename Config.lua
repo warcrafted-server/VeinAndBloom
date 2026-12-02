@@ -28,26 +28,16 @@ local function addTooltip(frame, title, tip)
 end
 
 local function createCheck(text, tip, onClick)
+    -- Resizing the frame scales the template art as a whole; resizing its
+    -- textures one by one distorts the tick.
     local check = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    check:SetHeight(ROW_HEIGHT)
-
-    -- The template art is 32x32, larger than the row it has to fit in.
-    for _, method in ipairs({
-        "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture",
-        "GetCheckedTexture", "GetDisabledCheckedTexture",
-    }) do
-        if type(check[method]) == "function" then
-            local texture = check[method](check)
-            if texture then
-                texture:SetSize(ROW_HEIGHT, ROW_HEIGHT)
-            end
-        end
-    end
+    check:SetSize(ROW_HEIGHT, ROW_HEIGHT)
 
     local label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    label:SetPoint("LEFT", check, "LEFT", 28, 0)
+    label:SetPoint("LEFT", check, "RIGHT", 4, 1)
     label:SetText(text)
-    check:SetWidth(28 + label:GetStringWidth() + 4)
+    -- Clicking the label also toggles the box.
+    check:SetHitRectInsets(0, -(label:GetStringWidth() + 4), 0, 0)
 
     addTooltip(check, text, tip)
     check:SetScript("OnClick", function(self)
@@ -278,6 +268,7 @@ local function printHelp()
     ns.Print(L.HELP_HEADER, true)
     ns.Print(L.HELP_OPTIONS, true)
     ns.Print(L.HELP_TOGGLE, true)
+    ns.Print(L.HELP_STATUS, true)
     ns.Print(L.HELP_SECONDS, true)
     ns.Print(L.HELP_RESET, true)
     ns.Print(L.HELP_SHOW, true)
@@ -305,6 +296,17 @@ local function handleSlash(input)
         ns.Print(ns.db.locked and L.MSG_LOCKED or L.MSG_UNLOCKED, true)
     elseif arg == "help" then
         printHelp()
+    elseif arg == "status" then
+        local state = ns.Core:GetState()
+        local status = ns.Core:GetReasonText(state.reason)
+            or (state.mode == "rotating" and L.STATE_ROTATING)
+            or (state.mode == "fixed" and L.STATE_FIXED)
+            or L.STATE_IDLE
+        ns.Print(L.TOOLTIP_STATUS:format(status), true)
+        ns.Print(L.TOOLTIP_ACTIVE:format(state.current and ns.Core:GetName(state.current) or L.TOOLTIP_NONE), true)
+        if state.next then
+            ns.Print(L.TOOLTIP_NEXT:format(ns.Core:GetName(state.next), state.remaining), true)
+        end
     else
         local seconds = tonumber((arg:gsub(",", ".", 1)))
         if seconds then

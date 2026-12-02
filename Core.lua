@@ -18,7 +18,9 @@ ns.INTERVAL_MAX = 30
 ns.SCALE_MIN = 0.5
 ns.SCALE_MAX = 2
 
-ns.DEFAULT_POINT = { "TOP", "Minimap", "BOTTOM", 0, -24 }
+-- Centre of the screen, above the action bars: below the minimap it was
+-- easily covered by quest trackers.
+ns.DEFAULT_POINT = { "CENTER", "UIParent", "CENTER", 0, -160 }
 
 ns.defaults = {
     interval = 2.5,

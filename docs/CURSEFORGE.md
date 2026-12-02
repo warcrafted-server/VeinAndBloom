@@ -17,9 +17,9 @@ Paste into the project description: English first, then Spanish. Updated on ever
 - **One profession?** If you only know Herbalism or Mining, that tracking stays fixed.
 - **Pauses on its own** in combat, dead or ghost, on a flight path, with the loot window open and while casting or channelling (including gathering). Optional pauses while stealthed and while the mouse is over the minimap.
 - **Optional Find Treasure** in the rotation (dwarves only).
-- **Floating widget:** the active tracking icon, the next one in a small icon and a progress bar. Left-click to pause or resume (the icon turns grey), right-click for the options, mouse wheel to switch immediately. Drag it where you like and lock it there.
+- **Floating widget:** the active tracking icon, the next one in a small icon a progress bar and a status line with the seconds left or why it is paused. Left-click to pause or resume (the icon turns grey), right-click for the options, mouse wheel to switch immediately. Drag it where you like and lock it there.
 - **Options panel** in Options > AddOns > VeinAndBloom, with tooltips for every setting.
-- **Commands:** `/vb` or `/veinandbloom` opens the options; `toggle`, `reset`, `show`, `lock`, `help`, and a number of seconds (for example `/vb 5`) to set the interval.
+- **Commands:** `/vb` or `/veinandbloom` opens the options; `toggle`, `status`, `reset`, `show`, `lock`, `help`, and a number of seconds (for example `/vb 5`) to set the interval.
 - **10 languages:** English, Spanish (Spain and Latin America), French, German, Brazilian Portuguese, Russian, Korean, Simplified Chinese and Traditional Chinese.
 
 ### License
@@ -38,9 +38,9 @@ Free for non-commercial use under WNCL-1.0. Source: https://github.com/warcrafte
 - **¿Solo una profesión?** Si solo sabes Herboristería o Minería, ese rastreo se queda fijo.
 - **Se pausa sola** en combate, muerto o fantasma, en ruta de vuelo, con la ventana de botín abierta y al lanzar o canalizar un hechizo (incluye recolectar). Pausa opcional en sigilo y con el ratón sobre el minimapa.
 - **Buscar tesoros opcional** en la rotación (solo enanos).
-- **Widget flotante:** el icono del rastreo activo, el siguiente en un icono pequeño y una barra de progreso. Clic izquierdo para pausar o reanudar (el icono se pone en gris), clic derecho para las opciones, rueda del ratón para cambiar al momento. Arrástralo donde quieras y bloquéalo ahí.
+- **Widget flotante:** el icono del rastreo activo, el siguiente en un icono pequeño una barra de progreso y una línea de estado con los segundos que faltan o el motivo de la pausa. Clic izquierdo para pausar o reanudar (el icono se pone en gris), clic derecho para las opciones, rueda del ratón para cambiar al momento. Arrástralo donde quieras y bloquéalo ahí.
 - **Panel de opciones** en Opciones > AddOns > VeinAndBloom, con tooltips para todos los ajustes.
-- **Comandos:** `/vb` o `/veinandbloom` abre las opciones; `toggle`, `reset`, `show`, `lock`, `help` y un número de segundos (por ejemplo `/vb 5`) para el intervalo.
+- **Comandos:** `/vb` o `/veinandbloom` abre las opciones; `toggle`, `status`, `reset`, `show`, `lock`, `help` y un número de segundos (por ejemplo `/vb 5`) para el intervalo.
 - **10 idiomas:** inglés, español (España y Latinoamérica), francés, alemán, portugués de Brasil, ruso, coreano, chino simplificado y chino tradicional.
 
 ### Licencia
