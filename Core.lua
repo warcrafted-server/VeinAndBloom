@@ -319,16 +319,18 @@ end
                                        "taxi", "looting", "casting",
                                        "stealth", "minimap"
   remaining seconds to the next switch     progress 0..1 (1 = just switched)
-  interval  configured seconds ]]
+  interval  configured seconds
+  The same table is reused on every call (the widget reads it each frame):
+  read it at once and never keep a reference. ]]
+local state = {}
 function Core:GetState()
-    local state = {
-        current = currentKind(),
-        paused = ns.db.paused,
-        reason = lastReason,
-        interval = ns.db.interval,
-        remaining = 0,
-        progress = 0,
-    }
+    state.current = currentKind()
+    state.next = nil
+    state.paused = ns.db.paused
+    state.reason = lastReason
+    state.interval = ns.db.interval
+    state.remaining = 0
+    state.progress = 0
     if apiMissing then
         state.mode = "unavailable"
     elseif #rotation == 0 then
