@@ -243,7 +243,15 @@ end
 -- button looks like the bars reload. Its swipe is cleared right after it is
 -- set; the widget's own ring is marked with veinAndBloomOwn and left alone.
 local function hideSwitchCooldown(self, start, duration)
-    if self.veinAndBloomOwn or not start or not duration then
+    -- In combat the client hands secret values to SetCooldown; comparing them
+    -- raises an error, and the switch never happens in combat anyway.
+    if InCombatLockdown() or not start or not duration then
+        return
+    end
+    if issecretvalue and (issecretvalue(start) or issecretvalue(duration)) then
+        return
+    end
+    if self.veinAndBloomOwn or GetTime() - lastSwitch > GCD_WINDOW + GCD_MAX then
         return
     end
     if duration <= 0 or duration > GCD_MAX then

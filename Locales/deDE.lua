@@ -65,6 +65,11 @@ L.HELP_SECONDS = "/vb <Sekunden> - das Intervall festlegen (1,5 bis 30)"
 L.HELP_RESET = "/vb reset - die Widget-Position zurücksetzen"
 L.HELP_SHOW = "/vb show - das Widget ein- oder ausblenden"
 L.HELP_LOCK = "/vb lock - das Widget sperren oder entsperren"
+L.HELP_ERRORS = "/vb errors - zeigt die aufgezeichneten Fehler (/vb errors clear leert die Liste)"
+L.ERRORS_CAUGHT = "Ein Fehler wurde aufgezeichnet. Gib /vb errors ein, um ihn zu sehen."
+L.ERRORS_NONE = "Keine Fehler aufgezeichnet."
+L.ERRORS_COUNT = "%d Fehler aufgezeichnet (die neuesten unten):"
+L.ERRORS_CLEARED = "Fehlerliste geleert."
 L.HELP_HELP = "/vb help - diese Hilfe anzeigen"
 
 -- Options panel.

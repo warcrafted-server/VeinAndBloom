@@ -65,6 +65,11 @@ L.HELP_SECONDS = "/vb <秒数> - 设置间隔（1.5 到 30）"
 L.HELP_RESET = "/vb reset - 重置小部件位置"
 L.HELP_SHOW = "/vb show - 显示或隐藏小部件"
 L.HELP_LOCK = "/vb lock - 锁定或解锁小部件"
+L.HELP_ERRORS = "/vb errors - 显示已记录的错误（/vb errors clear 清空列表）"
+L.ERRORS_CAUGHT = "已记录一个错误。输入 /vb errors 查看。"
+L.ERRORS_NONE = "没有记录到错误。"
+L.ERRORS_COUNT = "已记录 %d 个错误（最近的见下方）："
+L.ERRORS_CLEARED = "错误列表已清空。"
 L.HELP_HELP = "/vb help - 显示此帮助"
 
 -- Options panel.

@@ -63,6 +63,7 @@ Los comandos son `/vb` y `/veinandbloom` (equivalentes).
 | `/vb reset` | Devuelve el widget a su posición por defecto. |
 | `/vb show` | Muestra u oculta el widget. |
 | `/vb lock` | Bloquea o desbloquea la posición del widget. |
+| `/vb errors` | Muestra los últimos errores de Lua del addon (`/vb errors clear` los borra). |
 | `/vb help` | Muestra la ayuda en el chat. |
 
 ## Configuración

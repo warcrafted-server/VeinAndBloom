@@ -65,6 +65,11 @@ L.HELP_SECONDS = "/vb <секунды> - задать интервал (от 1.5
 L.HELP_RESET = "/vb reset - сбросить положение виджета"
 L.HELP_SHOW = "/vb show - показать или скрыть виджет"
 L.HELP_LOCK = "/vb lock - закрепить или открепить виджет"
+L.HELP_ERRORS = "/vb errors - показать записанные ошибки (/vb errors clear очищает список)"
+L.ERRORS_CAUGHT = "Записана ошибка. Введите /vb errors, чтобы её увидеть."
+L.ERRORS_NONE = "Ошибок не записано."
+L.ERRORS_COUNT = "Записано ошибок: %d (последние ниже):"
+L.ERRORS_CLEARED = "Список ошибок очищен."
 L.HELP_HELP = "/vb help - показать эту справку"
 
 -- Options panel.

@@ -9,7 +9,7 @@
 ## X-Website: https://github.com/warcrafted-server/VeinAndBloom
 ## X-Curse-Project-ID: 1846283
 ## IconTexture: Interface\Icons\INV_Misc_Flower_02
-## SavedVariables: VeinAndBloomDB
+## SavedVariables: VeinAndBloomDB, VeinAndBloomErrors
 
 Locales\enUS.lua
 Locales\esES.lua
@@ -21,6 +21,7 @@ Locales\ruRU.lua
 Locales\koKR.lua
 Locales\zhCN.lua
 Locales\zhTW.lua
+Errors.lua
 Core.lua
 UI.lua
 MinimapButton.lua

@@ -294,6 +294,7 @@ local function printHelp()
     ns.Print(L.HELP_RESET, true)
     ns.Print(L.HELP_SHOW, true)
     ns.Print(L.HELP_LOCK, true)
+    ns.Print(L.HELP_ERRORS, true)
     ns.Print(L.HELP_HELP, true)
 end
 
@@ -315,6 +316,10 @@ local function handleSlash(input)
         ns.db.locked = not ns.db.locked
         ns.UI:ApplySettings()
         ns.Print(ns.db.locked and L.MSG_LOCKED or L.MSG_UNLOCKED, true)
+    elseif arg == "errors" then
+        ns.Errors.Show()
+    elseif arg == "errors clear" then
+        ns.Errors.Clear()
     elseif arg == "help" then
         printHelp()
     elseif arg == "status" then

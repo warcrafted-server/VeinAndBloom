@@ -65,6 +65,11 @@ L.HELP_SECONDS = "/vb <초> - 간격 설정 (1.5~30)"
 L.HELP_RESET = "/vb reset - 위젯 위치 초기화"
 L.HELP_SHOW = "/vb show - 위젯 표시 또는 숨기기"
 L.HELP_LOCK = "/vb lock - 위젯 잠금 또는 잠금 해제"
+L.HELP_ERRORS = "/vb errors - 기록된 오류 표시 (/vb errors clear로 목록 비우기)"
+L.ERRORS_CAUGHT = "오류가 기록되었습니다. /vb errors를 입력해 확인하세요."
+L.ERRORS_NONE = "기록된 오류가 없습니다."
+L.ERRORS_COUNT = "기록된 오류 %d개 (최근 항목은 아래):"
+L.ERRORS_CLEARED = "오류 목록을 비웠습니다."
 L.HELP_HELP = "/vb help - 이 도움말 표시"
 
 -- Options panel.

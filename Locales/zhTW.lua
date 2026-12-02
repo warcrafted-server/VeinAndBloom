@@ -65,6 +65,11 @@ L.HELP_SECONDS = "/vb <秒數> - 設定間隔（1.5 到 30）"
 L.HELP_RESET = "/vb reset - 重設小工具位置"
 L.HELP_SHOW = "/vb show - 顯示或隱藏小工具"
 L.HELP_LOCK = "/vb lock - 鎖定或解鎖小工具"
+L.HELP_ERRORS = "/vb errors - 顯示已記錄的錯誤（/vb errors clear 清空列表）"
+L.ERRORS_CAUGHT = "已記錄一個錯誤。輸入 /vb errors 查看。"
+L.ERRORS_NONE = "沒有記錄到錯誤。"
+L.ERRORS_COUNT = "已記錄 %d 個錯誤（最近的見下方）："
+L.ERRORS_CLEARED = "錯誤列表已清空。"
 L.HELP_HELP = "/vb help - 顯示此說明"
 
 -- Options panel.
