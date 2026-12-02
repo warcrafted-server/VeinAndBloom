@@ -9,7 +9,9 @@ Paste into the project description: English first, then Spanish. Updated on ever
 
 **Herbs and veins, one after the other.** VeinAndBloom alternates Find Herbs and Find Minerals on the minimap automatically, so you stop missing nodes while you gather in World of Warcraft: Forever.
 
-> **Early release.** Not yet tested in game. Please report anything odd.
+> **Early release.** Tested in game, but young. Please report anything odd.
+>
+> **Good to know:** in Classic, Find Herbs and Find Minerals are spells, so every switch triggers the global cooldown (1.5 s). The rotation pauses itself in combat, and you can pause it with a left click whenever you need your abilities.
 
 ## What it does
 
@@ -30,7 +32,9 @@ Free for non-commercial use under WNCL-1.0. Source: https://github.com/warcrafte
 
 **Hierbas y vetas, una detrás de otra.** VeinAndBloom alterna Buscar hierbas y Buscar minerales en el minimapa automáticamente, para que no se te escapen los nodos mientras recoges en World of Warcraft: Forever.
 
-> **Versión temprana.** Todavía sin probar en el juego. Si algo va raro, avísame.
+> **Versión temprana.** Probada en el juego, pero joven. Cuéntanos cualquier cosa rara.
+>
+> **Conviene saber:** en Classic, Buscar hierbas y Buscar minerales son hechizos, así que cada cambio activa el tiempo de reutilización global (1,5 s). La rotación se pausa sola en combate, y puedes pausarla con un clic izquierdo cuando necesites tus habilidades.
 
 ## Qué hace
 
@@ -51,12 +55,25 @@ Gratis para uso no comercial bajo WNCL-1.0. Código: https://github.com/warcraft
 
 ## Ficha del proyecto
 
-Datos que hay que rellenar al crear el proyecto en CurseForge:
+Datos para crear el proyecto en CurseForge, con el mismo criterio que FishForever (comprobado en su ficha publicada).
 
-- **Nombre:** VeinAndBloom
-- **Resumen corto (inglés, máx. 1 línea):** Alternates Find Herbs and Find Minerals automatically on the minimap.
-- **Categorías sugeridas:** Professions, Minimap, Map & Minimap (si existe).
-- **Juego:** World of Warcraft
-- **Versión de juego:** Classic / Forever
-- **Licencia:** personalizada, WNCL-1.0 (pegar el texto de `LICENSE`).
-- **Logo:** `docs/img/logo.png` (400x400).
+| Campo | Valor |
+| --- | --- |
+| Nombre | `VeinAndBloom` (la URL quedará `curseforge.com/wow/addons/veinandbloom`) |
+| Clase | Addons |
+| Categoría principal | Professions |
+| Categorías adicionales | Map & Minimap, HUDs (comprobar que aparecen con ese nombre en el desplegable) |
+| Sabor (flavor) | Forever |
+| Versión de juego | 1.60.1 (la misma que usa FishForever) |
+| Licencia | Custom License: pegar el texto completo de `LICENSE` |
+| Logo | `docs/img/logo.png` (400x400) |
+| Descripción | El bloque entre «COPIAR DESDE AQUÍ» y «HASTA AQUÍ» de este archivo |
+| Enlace al código | https://github.com/warcrafted-server/VeinAndBloom |
+
+Resumen (summary), una línea en inglés:
+
+```
+Auto-switches Find Herbs and Find Minerals for WoW Forever, with a small widget that shows the active tracking and the time to the next switch.
+```
+
+Después de crearlo: copiar el **Project ID** (columna derecha de la página del proyecto) para `## X-Curse-Project-ID` del `.toc`, y crear un token en https://legacy.curseforge.com/account/api-tokens para el secreto `CF_API_KEY` del repo de GitHub.
