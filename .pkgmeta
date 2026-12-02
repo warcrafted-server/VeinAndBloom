@@ -1,0 +1,19 @@
+package-as: VeinAndBloom
+
+manual-changelog:
+  filename: docs/RELEASE_NOTES.md
+  markup-type: markdown
+
+ignore:
+  - docs
+  - tools
+  - .agents
+  - .claude
+  - .agentrelay
+  - .github
+  - CLAUDE.md
+  - AGENTS.md
+  - TODO.md
+  - VERSION
+  - .luacheckrc
+  - .gitignore
