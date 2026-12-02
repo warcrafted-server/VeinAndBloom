@@ -24,3 +24,9 @@ Thumbs.db
 # Copia de desarrollo del .toc (junction AddOns\VeinAndBloomDev)
 VeinAndBloomDev.toc
 __pycache__/
+
+# Archivos de agentes (nunca se publican)
+CLAUDE.md
+AGENTS.md
+.claude/
+.agents/

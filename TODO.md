@@ -4,8 +4,6 @@
 
 - [x] Crear el proyecto en CurseForge (ID 1846283).
 - [x] Añadir `## X-Curse-Project-ID` al `.toc` y el secreto `CF_API_KEY` en GitHub.
-- [ ] Añadir el remoto git y hacer el primer push (con aprobación).
-- [ ] Publicar la 0.2.0 como primera versión (remoto, push y tag `v0.2.0`, con aprobación) cuando estén el ID de CurseForge y `CF_API_KEY`.
 
 ## Media (0.3.0)
 
