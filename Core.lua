@@ -446,7 +446,11 @@ function Core:GetIcon(kind)
     if info and info.texture then
         return info.texture
     end
-    return GetSpellTexture(ns.SPELLS[kind]) or 134400
+    -- Forever has no global GetSpellTexture; the satellites ask for their icon
+    -- before the first scan, so the fallback has to work without tracking data.
+    local getTexture = (C_Spell and C_Spell.GetSpellTexture) or GetSpellTexture
+    local texture = getTexture and getTexture(ns.SPELLS[kind])
+    return clean(texture) or 134400
 end
 
 --[[ Snapshot for the widget:
