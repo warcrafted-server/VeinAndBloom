@@ -171,11 +171,8 @@ local function nextKind()
     return rotation[1]
 end
 
--- First reason found wins; nil means the rotation may run.
-local function blockedReason()
-    if ns.db.paused then
-        return "manual"
-    end
+-- The blocks that also stop an explicit switch (the ones the client enforces).
+local function hardBlockedReason()
     if InCombatLockdown() or UnitAffectingCombat("player") then
         return "combat"
     end
@@ -190,6 +187,17 @@ local function blockedReason()
     end
     if clean(UnitCastingInfo("player")) or clean(UnitChannelInfo("player")) then
         return "casting"
+    end
+end
+
+-- First reason found wins; nil means the rotation may run.
+local function blockedReason()
+    if ns.db.paused then
+        return "manual"
+    end
+    local hard = hardBlockedReason()
+    if hard then
+        return hard
     end
     if ns.db.pauseStealth and IsStealthed() then
         return "stealth"
@@ -303,6 +311,20 @@ local function step()
         end
         return
     end
+
+    -- A pinned material has no timer: it just has to stay on.
+    local pin = ns.db.pinned
+    if pin then
+        frozen = nil
+        local info = tracking[pin]
+        if info and not info.active and now >= nextAt then
+            if not activate(pin) then
+                nextAt = now + RETRY
+            end
+        end
+        return
+    end
+
     if frozen then
         nextAt = now + frozen
         frozen = nil
@@ -343,7 +365,8 @@ end)
 local function updateTicker()
     if #rotation > 0 then
         if not ticker:IsShown() then
-            nextAt = GetTime() + ns.db.interval
+            -- A pin has to be applied as soon as possible, not after a full interval.
+            nextAt = ns.db.pinned and 0 or GetTime() + ns.db.interval
             frozen = nil
             ticker:Show()
         end
@@ -366,11 +389,43 @@ local function announce()
     end
 end
 
-function Core:Refresh()
+-- A tracking switch made by hand while a material is pinned: follow it to the
+-- other material, or let go and pause if the player chose something else.
+-- Our own switches happen within the guard window and are skipped, and so is
+-- an update that leaves the active tracking as it was (a pending pin waits for
+-- the end of a fight with the other material still on).
+local function checkPinned(before)
+    if not ns.db.pinned or GetTime() - lastSwitch <= 1 then
+        return
+    end
+    local current = currentKind()
+    if current == ns.db.pinned or current == before then
+        return
+    end
+    if (current == "herb" or current == "ore") and tracking.herb and tracking.ore then
+        ns.db.pinned = current
+        ns.Print(L.MSG_PINNED:format(Core:GetName(current)))
+    else
+        ns.db.pinned = nil
+        ns.db.paused = true
+        ns.Print(L.MSG_PIN_RELEASED)
+    end
+    notify()
+end
+
+function Core:Refresh(trackingChanged)
     if apiMissing then
         return
     end
+    local before = currentKind()
     self:Scan()
+    -- The pinned material can disappear when a profession is unlearned.
+    if ns.db.pinned and not (tracking.herb and tracking.ore) then
+        ns.db.pinned = nil
+    end
+    if trackingChanged then
+        checkPinned(before)
+    end
     updateTicker()
     announce()
     notify()
@@ -395,19 +450,26 @@ function Core:GetIcon(kind)
 end
 
 --[[ Snapshot for the widget:
-  mode      "idle" | "fixed" | "rotating" | "unavailable"
+  mode      "idle" | "fixed" | "rotating" | "pinned" | "unavailable"
   current   kind or nil      next      kind or nil (rotating only)
+  pinned    kind or nil      pending   the pinned material is not active yet
+  canPin    both herb and ore tracking are known
   paused    manual pause     reason    nil or "manual", "combat", "dead",
                                        "taxi", "looting", "casting",
                                        "stealth", "hostile", "resting",
                                        "minimap"
   remaining seconds to the next switch     progress 0..1 (1 = just switched)
   interval  configured seconds
+  In "pinned" mode there is no next switch: remaining and progress are 0 and
+  reason is only filled while the pinned material still waits to be activated.
   The same table is reused on every call (the widget reads it each frame):
   read it at once and never keep a reference. ]]
 local state = {}
 function Core:GetState()
     state.current = currentKind()
+    state.pinned = ns.db.pinned
+    state.canPin = (tracking.herb and tracking.ore) and true or false
+    state.pending = (state.pinned and not (tracking[state.pinned] and tracking[state.pinned].active)) or false
     state.next = nil
     state.paused = ns.db.paused
     state.reason = lastReason
@@ -418,6 +480,11 @@ function Core:GetState()
         state.mode = "unavailable"
     elseif #rotation == 0 then
         state.mode = "idle"
+    elseif state.pinned and state.canPin then
+        state.mode = "pinned"
+        if not state.pending then
+            state.reason = nil
+        end
     elseif #rotation == 1 then
         state.mode = "fixed"
     else
@@ -448,11 +515,61 @@ function Core:TogglePause()
     self:SetPaused(not ns.db.paused)
 end
 
+-- Pins one material: the rotation stops and only that tracking stays on. The
+-- explicit call ignores the soft pauses; a hard block leaves it for step().
+function Core:SetPinned(kind)
+    if not kind then
+        ns.db.pinned = nil
+        ns.db.paused = false
+        nextAt = GetTime() + ns.db.interval
+        frozen = nil
+        ns.Print(L.MSG_UNPINNED)
+        notify()
+        return
+    end
+    if (kind ~= "herb" and kind ~= "ore") or not (tracking.herb and tracking.ore) then
+        ns.Print(L.MSG_PIN_INVALID, true)
+        return
+    end
+    ns.db.paused = false
+    ns.db.pinned = kind
+    nextAt = 0
+    frozen = nil
+    ns.Print(L.MSG_PINNED:format(self:GetName(kind)))
+    if not tracking[kind].active and not hardBlockedReason() then
+        activate(kind)
+    end
+    notify()
+end
+
+function Core:TogglePin(kind)
+    if kind == ns.db.pinned then
+        self:SetPinned(nil)
+    else
+        self:SetPinned(kind)
+    end
+end
+
+-- Left-click on the widget: releasing the pinned material comes first, so the
+-- rotation resumes instead of pausing.
+function Core:MainClick()
+    if ns.db.pinned then
+        self:SetPinned(nil)
+    else
+        self:TogglePause()
+    end
+end
+
 -- Manual switch from the mouse wheel. Ignores the timer and the manual
 -- pause, but never acts in combat.
 function Core:SwitchNow(backwards)
     if InCombatLockdown() then
         ns.Print(L.MSG_COMBAT, true)
+        return
+    end
+    local pin = ns.db.pinned
+    if pin then
+        self:SetPinned(pin == "herb" and "ore" or "herb")
         return
     end
     if #rotation < 2 then
@@ -502,6 +619,9 @@ local function initDB()
     end
     ns.db = VeinAndBloomDB
     ns.db.interval = math.min(math.max(tonumber(ns.db.interval) or ns.defaults.interval, ns.INTERVAL_MIN), ns.INTERVAL_MAX)
+    if ns.db.pinned ~= "herb" and ns.db.pinned ~= "ore" then
+        ns.db.pinned = nil
+    end
 end
 
 local events = CreateFrame("Frame")
@@ -539,6 +659,6 @@ events:SetScript("OnEvent", function(self, event, arg1)
     elseif event == "LOOT_CLOSED" then
         looting = false
     else
-        Core:Refresh()
+        Core:Refresh(event == "MINIMAP_UPDATE_TRACKING")
     end
 end)

@@ -289,6 +289,7 @@ local function printHelp()
     ns.Print(L.HELP_HEADER, true)
     ns.Print(L.HELP_OPTIONS, true)
     ns.Print(L.HELP_TOGGLE, true)
+    ns.Print(L.HELP_PIN, true)
     ns.Print(L.HELP_STATUS, true)
     ns.Print(L.HELP_SECONDS, true)
     ns.Print(L.HELP_RESET, true)
@@ -304,7 +305,17 @@ local function handleSlash(input)
     if arg == "" then
         ns.OpenOptions()
     elseif arg == "toggle" then
-        ns.Core:TogglePause()
+        ns.Core:MainClick()
+    elseif arg == "pin" then
+        ns.Print(ns.db.pinned and L.TOOLTIP_PINNED:format(ns.Core:GetName(ns.db.pinned)) or L.TOOLTIP_NONE, true)
+    elseif arg == "pin herb" then
+        ns.Core:SetPinned("herb")
+    elseif arg == "pin ore" then
+        ns.Core:SetPinned("ore")
+    elseif arg == "pin off" then
+        ns.Core:SetPinned(nil)
+    elseif arg:sub(1, 4) == "pin " then
+        ns.Print(L.MSG_PIN_INVALID, true)
     elseif arg == "reset" then
         ns.UI:ResetPosition()
         ns.Print(L.MSG_POSITION_RESET, true)
@@ -327,9 +338,13 @@ local function handleSlash(input)
         local status = ns.Core:GetReasonText(state.reason)
             or (state.mode == "rotating" and L.STATE_ROTATING)
             or (state.mode == "fixed" and L.STATE_FIXED)
+            or (state.mode == "pinned" and L.STATE_PINNED)
             or L.STATE_IDLE
         ns.Print(L.TOOLTIP_STATUS:format(status), true)
         ns.Print(L.TOOLTIP_ACTIVE:format(state.current and ns.Core:GetName(state.current) or L.TOOLTIP_NONE), true)
+        if state.pinned then
+            ns.Print(L.TOOLTIP_PINNED:format(ns.Core:GetName(state.pinned)), true)
+        end
         if state.next then
             ns.Print(L.TOOLTIP_NEXT:format(ns.Core:GetName(state.next), state.remaining), true)
         end

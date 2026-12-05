@@ -6,6 +6,10 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Sin publicar]
 
+### Añadido
+
+- Fijar hierbas o minerales con `/vb pin herb|ore|off`: deja de alternar y el material fijado se mantiene entre sesiones. Clic izquierdo en el widget (o `/vb toggle`) lo suelta y vuelve a alternar.
+
 ## [0.3.0] - 2026-12-05
 
 ### Añadido

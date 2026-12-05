@@ -98,7 +98,7 @@ local function setScripts()
             return
         end
         if mouseButton == "LeftButton" then
-            ns.Core:TogglePause()
+            ns.Core:MainClick()
         elseif mouseButton == "RightButton" and ns.OpenOptions then
             ns.OpenOptions()
         end

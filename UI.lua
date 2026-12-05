@@ -166,7 +166,7 @@ local function statusText(state)
     if state.mode == "rotating" then
         return L.STATE_ROTATING
     end
-    if state.mode == "fixed" then
+    if state.mode == "fixed" or state.mode == "pinned" then
         return L.STATE_FIXED
     end
     return L.STATE_IDLE
@@ -458,7 +458,7 @@ local function updateRing(state, color)
         cooldown:Hide()
         showPointer = false
         ringEnd = nil
-        if state.mode == "fixed" then
+        if state.mode == "fixed" or state.mode == "pinned" then
             staticRing:SetVertexColor(color[1], color[2], color[3], state.reason and 0.52 or 0.90)
             staticRing:Show()
         else
@@ -486,7 +486,7 @@ local function updateStatus(state, wingVisible)
         statusHolder:SetPoint("TOP", frame, "BOTTOM", wingVisible and 18 or 0, -7)
     end
 
-    local key = state.reason or (state.mode ~= "rotating" and state.mode ~= "fixed" and state.mode) or false
+    local key = state.reason or (state.mode ~= "rotating" and state.mode ~= "fixed" and state.mode ~= "pinned" and state.mode) or false
     if key == lastStatusKey then
         return
     end
@@ -574,7 +574,7 @@ local function Update()
         glowBreathing = false
         bridgeAlphaTarget = 0
         astroTargetSpeed = 0
-    elseif state.mode == "fixed" then
+    elseif state.mode == "fixed" or state.mode == "pinned" then
         glowBaseAlpha = 0.18
         glowBreathing = false
         bridgeAlphaTarget = 0
@@ -776,7 +776,7 @@ local function setScripts()
             return
         end
         if button == "LeftButton" then
-            ns.Core:TogglePause()
+            ns.Core:MainClick()
         elseif button == "RightButton" and ns.OpenOptions then
             ns.OpenOptions()
         end
