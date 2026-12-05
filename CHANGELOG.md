@@ -6,6 +6,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-05
+
 ### Añadido
 
 - Registro de errores propios: los errores de Lua de VeinAndBloom se guardan agrupados en `VeinAndBloomErrors` (SavedVariables), se avisa una vez por sesión y se consultan con `/vb errors` (`/vb errors clear` para vaciarlo).

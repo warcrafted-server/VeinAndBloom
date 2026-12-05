@@ -1,3 +1,27 @@
+## 0.3.0 (2026-12-05)
+
+### Added
+- Minimap button with the addon logo (grey while paused): left-click pauses or resumes, right-click opens the options, drag it around the minimap; it can be hidden in the options.
+- Pause while a living hostile target is selected and in cities and inns (resting areas), both on by default: every switch triggers the global cooldown.
+- Error log for VeinAndBloom's own Lua errors: `/vb errors` shows them, `/vb errors clear` empties it.
+
+### Changed
+- New widget look: round astrolabe with a ring in the colour of the active material that empties until the next switch, the next tracking on a side gem, and a smooth cross-fade between icons.
+- Switching no longer plays the tracking click, and the action bars no longer flash the global cooldown it causes.
+- The text under the widget only appears when the rotation is waiting, with the reason.
+
+## 0.3.0 (2026-12-05)
+
+### Añadido
+- Botón en el minimapa con el logo del addon (gris en pausa): clic izquierdo pausa o reanuda, clic derecho abre las opciones, se arrastra alrededor del minimapa y se puede ocultar en las opciones.
+- Pausa con un objetivo hostil vivo seleccionado y en ciudades y posadas (zonas de descanso), activadas por defecto: cada cambio activa el tiempo de reutilización global.
+- Registro de los errores de Lua propios: `/vb errors` los muestra y `/vb errors clear` lo vacía.
+
+### Cambiado
+- Nuevo aspecto del widget: astrolabio redondo con un aro del color del material activo que se vacía hasta el siguiente cambio, el siguiente rastreo en una gema lateral y fundido suave entre iconos.
+- Al cambiar ya no suena el clic del rastreo y las barras de acción no muestran el destello del tiempo de reutilización global.
+- El texto bajo el widget solo aparece cuando la rotación espera, con el motivo.
+
 ## 0.2.1 (2026-12-02)
 
 ### Changed
