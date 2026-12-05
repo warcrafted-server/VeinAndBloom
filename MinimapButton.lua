@@ -69,6 +69,9 @@ local function statusText(state)
     if state.mode == "rotating" then
         return L.STATE_ROTATING
     end
+    if state.mode == "pinned" then
+        return L.STATE_PINNED
+    end
     if state.mode == "fixed" then
         return L.STATE_FIXED
     end
@@ -83,6 +86,9 @@ local function showTooltip()
         L.TOOLTIP_ACTIVE:format(state.current and ns.Core:GetName(state.current) or L.TOOLTIP_NONE),
         1, 1, 1, true
     )
+    if state.pinned then
+        GameTooltip:AddLine(L.TOOLTIP_PINNED:format(ns.Core:GetName(state.pinned)), 1, 1, 1, true)
+    end
     GameTooltip:AddLine(L.TOOLTIP_STATUS:format(statusText(state)), 1, 1, 1, true)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L.TOOLTIP_LEFT, 1, 1, 1, true)

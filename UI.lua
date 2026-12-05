@@ -33,6 +33,7 @@ local WING_H = 32
 local NEXT_OFFSET_X = 50
 local NEXT_HOLDER_SIZE = 28
 local NEXT_ICON_SIZE = 20
+local LOCK_SIZE = 14
 local SPARK_SIZE = 16
 local SPARK_START_X = 46
 local SPARK_END_X = 16
@@ -42,13 +43,11 @@ local PILL_HEIGHT = 20
 local PILL_CAP = 10
 local PILL_PADDING = 20
 local PILL_MIN_WIDTH = 44
-local HIT_EXTEND_RIGHT = -36
 
 local FALLBACK_ICON = 134400
 local TICK = 1 / 30
 local TOOLTIP_TICK = 0.25
 local FADE = 0.38
-local NEXT_FADE = 0.26
 local SPARK_DURATION = 0.24
 local PULSE_DURATION = 0.48
 local PULSE_RING_GROW = 28
@@ -70,6 +69,12 @@ local COMBAT_ACCENT = { 0.88, 0.32, 0.28 }
 local BEZEL_ACTIVE = { 0.96, 0.92, 0.84 }
 local BEZEL_WAITING = { 0.66, 0.69, 0.75 }
 
+-- Horizontal direction of each material's satellite: herbs sit on the left,
+-- minerals on the right.
+local SIDES = { herb = -1, ore = 1 }
+
+local DRAG_GRACE = 0.2
+
 local TIP_TITLE = { 1.00, 0.85, 0.45 }
 local TIP_ACTIVE_OK = { 0.62, 0.92, 0.66 }
 local TIP_COMBAT = { 0.95, 0.45, 0.40 }
@@ -84,13 +89,16 @@ local frame, holder, front, back, pauseGlyph
 local glow, staticRing, pulseRing, bezel, hoverRim, cooldown
 local astro1, astro2, pointerTip
 local wingHolder, bridgeGlow, bridgeSpark
-local nextFront, nextBack, nextBezel
+local satellites
+local pinLock
 local statusHolder, status
 
-local shownTexture, nextShownTexture
+local shownTexture
 local iconAlpha = 1
-local fadeStart, nextFadeStart, sparkStart, pulseStart
+local fadeStart, sparkStart, pulseStart
 local fadeSlide = false
+local fadeSign = 0
+local sparkSign = 1
 local ringEnd
 local currentInterval = 2.5
 local isRotatingActive = false
@@ -99,7 +107,6 @@ local showPointer = false
 local elapsed, tooltipElapsed = 0, 0
 local dragStoppedAt = 0
 local lastStatusKey
-local lastWingVisible
 local initialized = false
 
 -- Smoothed visual state (no tables allocated per frame).
@@ -117,6 +124,7 @@ local glowBaseAlpha = 0
 local glowBreathing = false
 local bridgeAlphaTarget = 0
 local bridgeAlpha = 0
+local bridgeSide = 0
 local pulseR, pulseG, pulseB = NEUTRAL[1], NEUTRAL[2], NEUTRAL[3]
 local sparkR, sparkG, sparkB = NEUTRAL[1], NEUTRAL[2], NEUTRAL[3]
 local astroAngle1, astroAngle2 = 0, 0
@@ -166,15 +174,18 @@ local function statusText(state)
     if state.mode == "rotating" then
         return L.STATE_ROTATING
     end
-    if state.mode == "fixed" or state.mode == "pinned" then
+    if state.mode == "pinned" then
+        return L.STATE_PINNED
+    end
+    if state.mode == "fixed" then
         return L.STATE_FIXED
     end
     return L.STATE_IDLE
 end
 
--- Incoming icon glides from the bridge conduit into the main lens while a spark
--- crosses the relay and triggers a radial pulse.
-local function setIcon(texture, color, slideFromBridge)
+-- Incoming icon glides from the satellite of its material into the main lens
+-- while a spark crosses the relay and triggers a radial pulse.
+local function setIcon(texture, color, sign, sparkDir)
     if texture == shownTexture then
         return
     end
@@ -192,14 +203,15 @@ local function setIcon(texture, color, slideFromBridge)
 
     back:SetTexture(texture)
     back:ClearAllPoints()
-    back:SetPoint("CENTER", holder, "CENTER", slideFromBridge and 14 or 0, 0)
-    back:SetSize(slideFromBridge and (ICON_SIZE * 0.56) or ICON_SIZE, slideFromBridge and (ICON_SIZE * 0.56) or ICON_SIZE)
+    back:SetPoint("CENTER", holder, "CENTER", sign * 14, 0)
+    back:SetSize(sign ~= 0 and (ICON_SIZE * 0.56) or ICON_SIZE, sign ~= 0 and (ICON_SIZE * 0.56) or ICON_SIZE)
     back:SetAlpha(0)
     front, back = back, front
 
     local now = GetTime()
     fadeStart = now
-    fadeSlide = slideFromBridge and true or false
+    fadeSlide = sign ~= 0
+    fadeSign = sign
     astroBoost = 2.4
 
     pulseStart = now
@@ -208,34 +220,15 @@ local function setIcon(texture, color, slideFromBridge)
     pulseRing:SetSize(SIZE, SIZE)
     pulseRing:Show()
 
-    if slideFromBridge and wingHolder:IsShown() then
+    if sparkDir ~= 0 and wingHolder:IsShown() then
+        sparkSign = sparkDir
         sparkStart = now
         sparkR, sparkG, sparkB = color[1], color[2], color[3]
         bridgeSpark:SetVertexColor(sparkR, sparkG, sparkB, 1)
         bridgeSpark:ClearAllPoints()
-        bridgeSpark:SetPoint("CENTER", frame, "CENTER", SPARK_START_X, 0)
+        bridgeSpark:SetPoint("CENTER", frame, "CENTER", sparkDir * SPARK_START_X, 0)
         bridgeSpark:Show()
     end
-end
-
-local function setNextIcon(texture)
-    if texture == nextShownTexture then
-        return
-    end
-    if not nextShownTexture then
-        nextFront:SetTexture(texture)
-        nextFront:SetAlpha(1)
-        nextShownTexture = texture
-        return
-    end
-    nextShownTexture = texture
-    nextFront:SetSize(NEXT_ICON_SIZE, NEXT_ICON_SIZE)
-    nextFront:SetAlpha(1)
-    nextBack:SetTexture(texture)
-    nextBack:SetSize(NEXT_ICON_SIZE * 0.72, NEXT_ICON_SIZE * 0.72)
-    nextBack:SetAlpha(0)
-    nextFront, nextBack = nextBack, nextFront
-    nextFadeStart = GetTime()
 end
 
 local function stepFade(now)
@@ -259,8 +252,8 @@ local function stepFade(now)
     back:SetAlpha(iconAlpha * (1 - eased))
 
     if fadeSlide then
-        local inX = 14 * (1 - eased)
-        local outX = -7 * eased
+        local inX = fadeSign * 14 * (1 - eased)
+        local outX = -fadeSign * 7 * eased
         local inScale = 0.56 + 0.44 * eased + 0.06 * math.sin(math.pi * t)
         local outScale = 1 - 0.22 * eased
         front:SetPoint("CENTER", holder, "CENTER", inX, 0)
@@ -273,23 +266,6 @@ local function stepFade(now)
     end
 end
 
-local function stepNextFade(now)
-    local t = (now - nextFadeStart) / NEXT_FADE
-    if t >= 1 then
-        nextFadeStart = nil
-        nextFront:SetSize(NEXT_ICON_SIZE, NEXT_ICON_SIZE)
-        nextFront:SetAlpha(1)
-        nextBack:SetSize(NEXT_ICON_SIZE, NEXT_ICON_SIZE)
-        nextBack:SetAlpha(0)
-        return
-    end
-    local eased = 1 - (1 - t) * (1 - t)
-    local size = NEXT_ICON_SIZE * (0.72 + 0.28 * eased + 0.07 * math.sin(math.pi * t))
-    nextFront:SetAlpha(eased)
-    nextFront:SetSize(size, size)
-    nextBack:SetAlpha(1 - eased)
-end
-
 local function stepSpark(now)
     local t = (now - sparkStart) / SPARK_DURATION
     if t >= 1 then
@@ -298,7 +274,7 @@ local function stepSpark(now)
         return
     end
     local eased = 1 - (1 - t) * (1 - t)
-    local x = SPARK_START_X + (SPARK_END_X - SPARK_START_X) * eased
+    local x = sparkSign * (SPARK_START_X + (SPARK_END_X - SPARK_START_X) * eased)
     local alpha = math.sin(math.pi * t)
     bridgeSpark:SetPoint("CENTER", frame, "CENTER", x, 0)
     bridgeSpark:SetVertexColor(sparkR, sparkG, sparkB, alpha)
@@ -336,7 +312,6 @@ local function stepVisuals(delta, now)
     else
         curNextR, curNextG, curNextB = tgtNextR, tgtNextG, tgtNextB
     end
-    nextBezel:SetVertexColor(curNextR, curNextG, curNextB, 1)
 
     if math.abs(curBezelR - tgtBezelR) > 0.003 or math.abs(curBezelG - tgtBezelG) > 0.003 or math.abs(curBezelB - tgtBezelB) > 0.003 then
         curBezelR = curBezelR + (tgtBezelR - curBezelR) * rate
@@ -479,13 +454,7 @@ local function updateRing(state, color)
 end
 
 -- Only shows the integrated status plate when the rotation is not actively running.
-local function updateStatus(state, wingVisible)
-    if wingVisible ~= lastWingVisible then
-        lastWingVisible = wingVisible
-        statusHolder:ClearAllPoints()
-        statusHolder:SetPoint("TOP", frame, "BOTTOM", wingVisible and 18 or 0, -7)
-    end
-
+local function updateStatus(state)
     local key = state.reason or (state.mode ~= "rotating" and state.mode ~= "fixed" and state.mode ~= "pinned" and state.mode) or false
     if key == lastStatusKey then
         return
@@ -510,10 +479,68 @@ local function updateStatus(state, wingVisible)
     end
 end
 
+local function satelliteVisible(state)
+    return state.canPin and (state.mode == "rotating" or state.mode == "pinned") and true or false
+end
+
+-- The conduit is a single texture; mirroring it keeps the same art on both
+-- sides without adding files to Media/.
+local function placeBridge(sign)
+    if sign == bridgeSide then
+        return
+    end
+    bridgeSide = sign
+    bridgeGlow:ClearAllPoints()
+    if sign < 0 then
+        bridgeGlow:SetPoint("RIGHT", frame, "CENTER", -8, 0)
+        bridgeGlow:SetTexCoord(1, 0, 0, 1)
+    else
+        bridgeGlow:SetPoint("LEFT", frame, "CENTER", 8, 0)
+        bridgeGlow:SetTexCoord(0, 1, 0, 1)
+    end
+end
+
+-- Each satellite always shows its own material: lit as the active tracking,
+-- grey otherwise, gold when pinned. A pending pin beats softly.
+local function updateSatellites(state, shown, now)
+    if not shown then
+        satellites.herb.button:Hide()
+        satellites.ore.button:Hide()
+        return
+    end
+    local baseAlpha = state.paused and 0.78 or 1
+    for kind, sat in pairs(satellites) do
+        local icon = ns.Core:GetIcon(kind)
+        if icon ~= sat.texture then
+            sat.texture = icon
+            sat.icon:SetTexture(icon)
+        end
+        local active = state.current == kind
+        local pinned = state.pinned == kind
+        sat.icon:SetDesaturated(not active)
+        sat.icon:SetAlpha(active and 1 or 0.6)
+        local color = BEZEL_WAITING
+        if pinned then
+            color = TIP_TITLE
+        elseif active then
+            color = COLORS[kind] or BEZEL_ACTIVE
+        end
+        sat.bezel:SetVertexColor(color[1], color[2], color[3], 1)
+        local alpha = baseAlpha
+        if pinned and state.pending then
+            sat.icon:SetAlpha(1)
+            alpha = baseAlpha * (0.8 + 0.2 * math.sin(now * TWO_PI))
+        end
+        sat.button:SetAlpha(alpha)
+        sat.button:Show()
+    end
+end
+
 local function Update()
     if not ns.db then
         return nil
     end
+    local now = GetTime()
     local state = ns.Core:GetState()
     local materialColor = COLORS[state.current] or NEUTRAL
     local accentColor
@@ -525,23 +552,27 @@ local function Update()
         accentColor = materialColor
     end
 
-    local wingVisible = (state.mode == "rotating" and state.next) and true or false
-    if wingVisible then
-        setNextIcon(ns.Core:GetIcon(state.next))
-        nextFront:SetDesaturated(state.paused and true or false)
-        nextBack:SetDesaturated(state.paused and true or false)
-        local nextColor = state.reason and WAITING or COLORS[state.next] or NEUTRAL
-        tgtNextR, tgtNextG, tgtNextB = nextColor[1], nextColor[2], nextColor[3]
+    local shown = satelliteVisible(state)
+    local bridgeSign = (shown and state.mode == "rotating" and state.next and SIDES[state.next]) or 0
+    if bridgeSign ~= 0 then
+        placeBridge(bridgeSign)
+    end
+    local nextColor = (bridgeSign ~= 0 and COLORS[state.next]) or materialColor
+    tgtNextR, tgtNextG, tgtNextB = nextColor[1], nextColor[2], nextColor[3]
+
+    if shown then
         wingHolder:SetAlpha(state.paused and 0.78 or 1)
         wingHolder:Show()
-        frame:SetHitRectInsets(0, HIT_EXTEND_RIGHT, 0, 0)
+        if state.mode ~= "rotating" then
+            sparkStart = nil
+            bridgeSpark:Hide()
+        end
     else
-        nextFadeStart = nil
         sparkStart = nil
         bridgeSpark:Hide()
         wingHolder:Hide()
-        frame:SetHitRectInsets(0, 0, 0, 0)
     end
+    updateSatellites(state, shown, now)
 
     if state.paused then
         iconAlpha = 0.56
@@ -555,7 +586,8 @@ local function Update()
     pauseTargetAlpha = state.paused and 1 or 0
 
     local kind = state.current or state.next
-    setIcon(kind and ns.Core:GetIcon(kind) or FALLBACK_ICON, materialColor, wingVisible)
+    local slideSign = (shown and state.mode == "rotating" and SIDES[kind]) or 0
+    setIcon(kind and ns.Core:GetIcon(kind) or FALLBACK_ICON, materialColor, slideSign, slideSign)
     if not fadeStart then
         front:SetAlpha(iconAlpha)
     end
@@ -567,7 +599,7 @@ local function Update()
     if state.reason == "combat" then
         glowBaseAlpha = 0.25
         glowBreathing = false
-        bridgeAlphaTarget = 0.35
+        bridgeAlphaTarget = bridgeSign ~= 0 and 0.35 or 0
         astroTargetSpeed = 0
     elseif state.reason or state.mode == "idle" or state.mode == "unavailable" then
         glowBaseAlpha = 0
@@ -582,12 +614,19 @@ local function Update()
     else
         glowBaseAlpha = 0.24
         glowBreathing = true
-        bridgeAlphaTarget = 0.42
+        bridgeAlphaTarget = bridgeSign ~= 0 and 0.42 or 0
         astroTargetSpeed = 1.0
     end
 
+    if state.mode == "pinned" then
+        pinLock:SetAlpha(state.pending and 0.6 or 1)
+        pinLock:Show()
+    else
+        pinLock:Hide()
+    end
+
     updateRing(state, accentColor)
-    updateStatus(state, wingVisible)
+    updateStatus(state)
 
     if not initialized then
         initialized = true
@@ -598,7 +637,7 @@ local function Update()
         statusAlpha = statusTargetAlpha
         bridgeAlpha = bridgeAlphaTarget
         astroSpeed = astroTargetSpeed
-        stepVisuals(1, GetTime())
+        stepVisuals(1, now)
     end
 
     return state
@@ -614,6 +653,14 @@ local function UpdateTooltip(state)
         activeColor[1], activeColor[2], activeColor[3]
     )
 
+    if state.pinned then
+        local pinColor = COLORS[state.pinned] or TIP_TITLE
+        GameTooltip:AddLine(
+            L.TOOLTIP_PINNED:format(ns.Core:GetName(state.pinned)),
+            pinColor[1], pinColor[2], pinColor[3]
+        )
+    end
+
     if state.mode == "rotating" and state.next then
         local nextColor = COLORS[state.next] or NEUTRAL
         GameTooltip:AddLine(
@@ -627,7 +674,7 @@ local function UpdateTooltip(state)
         statusColor = TIP_COMBAT
     elseif state.reason then
         statusColor = NEUTRAL
-    elseif state.mode == "rotating" or state.mode == "fixed" then
+    elseif state.mode == "rotating" or state.mode == "fixed" or state.mode == "pinned" then
         statusColor = TIP_ACTIVE_OK
     else
         statusColor = TIP_MUTED
@@ -636,6 +683,9 @@ local function UpdateTooltip(state)
 
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L.TOOLTIP_LEFT, TIP_MUTED[1], TIP_MUTED[2], TIP_MUTED[3])
+    if satelliteVisible(state) then
+        GameTooltip:AddLine(L.TOOLTIP_SATELLITE, TIP_MUTED[1], TIP_MUTED[2], TIP_MUTED[3])
+    end
     GameTooltip:AddLine(L.TOOLTIP_RIGHT, TIP_MUTED[1], TIP_MUTED[2], TIP_MUTED[3])
     if state.mode == "rotating" then
         GameTooltip:AddLine(L.TOOLTIP_WHEEL, TIP_MUTED[1], TIP_MUTED[2], TIP_MUTED[3])
@@ -647,20 +697,114 @@ end
 
 -- Built in parts: Lua 5.1 allows at most 60 upvalues per function.
 
--- Lateral relay wing + satellite gem chamber (anchored to the right of the main astrolabe).
+-- Both satellites share the drag and wheel behaviour of the main lens.
+local function startDrag()
+    if not ns.db.locked then
+        frame:StartMoving()
+    end
+end
+
+local function stopDrag()
+    frame:StopMovingOrSizing()
+    dragStoppedAt = GetTime()
+    local point, _, relativePoint, x, y = frame:GetPoint()
+    if point then
+        ns.db.point = { point, "UIParent", relativePoint, x, y }
+    end
+end
+
+local function wheelSwitch(_, delta)
+    if delta > 0 then
+        ns.Core:SwitchNow(false)
+    elseif delta < 0 then
+        ns.Core:SwitchNow(true)
+    end
+end
+
+-- One clickable material satellite. Its button is a child of the main frame so
+-- that clicks, drags and the wheel behave like the big lens.
+local function buildSatellite(kind, sign)
+    local sat = { kind = kind }
+
+    local button = CreateFrame("Button", nil, frame)
+    button:SetSize(NEXT_HOLDER_SIZE, NEXT_HOLDER_SIZE)
+    button:SetPoint("CENTER", frame, "CENTER", sign * NEXT_OFFSET_X, 0)
+    button:SetFrameLevel(frame:GetFrameLevel() + 1)
+    button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    button:RegisterForDrag("LeftButton")
+    button:EnableMouseWheel(true)
+    sat.button = button
+
+    createTex(button, "BACKGROUND", 3, TEX_CIRCLE, NEXT_HOLDER_SIZE - 4, NEXT_HOLDER_SIZE - 4, 0.04, 0.05, 0.06, 0.98)
+
+    sat.texture = ns.Core:GetIcon(kind)
+    sat.icon = createRoundIcon(button, NEXT_ICON_SIZE)
+    sat.icon:SetTexture(sat.texture)
+    createTex(button, "ARTWORK", 2, TEX_OVERLAY, NEXT_ICON_SIZE, NEXT_ICON_SIZE)
+    sat.bezel = createTex(button, "OVERLAY", 1, TEX_NEXT_BEZEL, NEXT_HOLDER_SIZE, NEXT_HOLDER_SIZE, BEZEL_WAITING[1], BEZEL_WAITING[2], BEZEL_WAITING[3], 1)
+
+    button:SetHighlightTexture(TEX_GLOW)
+    local highlight = button:GetHighlightTexture()
+    highlight:SetAllPoints()
+    highlight:SetAlpha(0.3)
+
+    button:SetScript("OnClick", function(_, mouseButton)
+        -- Releasing a drag also fires a click; it must not pin or unpin.
+        if GetTime() - dragStoppedAt < DRAG_GRACE then
+            return
+        end
+        if mouseButton == "LeftButton" then
+            ns.Core:TogglePin(kind)
+        elseif mouseButton == "RightButton" and ns.OpenOptions then
+            ns.OpenOptions()
+        end
+    end)
+    button:SetScript("OnDragStart", startDrag)
+    button:SetScript("OnDragStop", stopDrag)
+    button:SetScript("OnMouseWheel", wheelSwitch)
+
+    button:SetScript("OnEnter", function()
+        local name = ns.Core:GetName(kind)
+        local color = COLORS[kind] or TIP_MUTED
+        GameTooltip:SetOwner(button, sign < 0 and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
+        GameTooltip:SetText(name, color[1], color[2], color[3])
+        if ns.Core:GetState().pinned == kind then
+            GameTooltip:AddLine(L.TOOLTIP_SATELLITE_PINNED, 1, 1, 1)
+        else
+            GameTooltip:AddLine(L.TOOLTIP_SATELLITE_FIX:format(name), 1, 1, 1)
+        end
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+
+    return sat
+end
+
+-- Symmetric relay wings: herbs on the left, minerals on the right.
 local function buildWing()
     wingHolder = CreateFrame("Frame", nil, frame)
     wingHolder:SetAllPoints()
     wingHolder:SetFrameLevel(frame:GetFrameLevel())
     wingHolder:Hide()
 
-    local wingShadow = createTex(wingHolder, "BACKGROUND", 0, TEX_SHADOW, NEXT_HOLDER_SIZE + 10, NEXT_HOLDER_SIZE + 10, 0, 0, 0, 0.58)
-    wingShadow:ClearAllPoints()
-    wingShadow:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, -2)
+    for i = 1, 2 do
+        local sign = i == 1 and -1 or 1
 
-    local wingChassis = createTex(wingHolder, "BACKGROUND", 2, TEX_WING, WING_W, WING_H)
-    wingChassis:ClearAllPoints()
-    wingChassis:SetPoint("LEFT", frame, "CENTER", 8, 0)
+        local wingShadow = createTex(wingHolder, "BACKGROUND", 0, TEX_SHADOW, NEXT_HOLDER_SIZE + 10, NEXT_HOLDER_SIZE + 10, 0, 0, 0, 0.58)
+        wingShadow:ClearAllPoints()
+        wingShadow:SetPoint("CENTER", frame, "CENTER", sign * NEXT_OFFSET_X, -2)
+
+        local wingChassis = createTex(wingHolder, "BACKGROUND", 2, TEX_WING, WING_W, WING_H)
+        wingChassis:ClearAllPoints()
+        if sign < 0 then
+            wingChassis:SetPoint("RIGHT", frame, "CENTER", -8, 0)
+            wingChassis:SetTexCoord(1, 0, 0, 1)
+        else
+            wingChassis:SetPoint("LEFT", frame, "CENTER", 8, 0)
+        end
+    end
 
     bridgeGlow = createTex(wingHolder, "BORDER", 0, TEX_BRIDGE_GLOW, WING_W, WING_H, NEUTRAL[1], NEUTRAL[2], NEUTRAL[3], 0)
     bridgeGlow:ClearAllPoints()
@@ -672,25 +816,10 @@ local function buildWing()
     bridgeSpark:SetBlendMode("ADD")
     bridgeSpark:Hide()
 
-    local nextDisc = createTex(wingHolder, "BACKGROUND", 3, TEX_CIRCLE, NEXT_HOLDER_SIZE - 4, NEXT_HOLDER_SIZE - 4, 0.04, 0.05, 0.06, 0.98)
-    nextDisc:ClearAllPoints()
-    nextDisc:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
-
-    nextFront = createRoundIcon(wingHolder, NEXT_ICON_SIZE)
-    nextFront:ClearAllPoints()
-    nextFront:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
-    nextBack = createRoundIcon(wingHolder, NEXT_ICON_SIZE)
-    nextBack:ClearAllPoints()
-    nextBack:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
-    nextBack:SetAlpha(0)
-
-    local nextLens = createTex(wingHolder, "ARTWORK", 2, TEX_OVERLAY, NEXT_ICON_SIZE, NEXT_ICON_SIZE)
-    nextLens:ClearAllPoints()
-    nextLens:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
-
-    nextBezel = createTex(wingHolder, "OVERLAY", 1, TEX_NEXT_BEZEL, NEXT_HOLDER_SIZE, NEXT_HOLDER_SIZE, 1, 1, 1, 1)
-    nextBezel:ClearAllPoints()
-    nextBezel:SetPoint("CENTER", frame, "CENTER", NEXT_OFFSET_X, 0)
+    satellites = {
+        herb = buildSatellite("herb", -1),
+        ore = buildSatellite("ore", 1),
+    }
 end
 
 -- Main astrolabe layers.
@@ -734,6 +863,11 @@ local function buildMain()
 
     pauseGlyph = createTex(holder, "OVERLAY", 3, TEX_PAUSE, PAUSE_SIZE, PAUSE_SIZE)
     pauseGlyph:Hide()
+
+    pinLock = createTex(holder, "OVERLAY", 3, "Interface\\Buttons\\LockButton-Locked-Up", LOCK_SIZE, LOCK_SIZE)
+    pinLock:ClearAllPoints()
+    pinLock:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", -2, 2)
+    pinLock:Hide()
 end
 
 -- Integrated status plate below the instrument.
@@ -772,7 +906,7 @@ end
 local function setScripts()
     frame:SetScript("OnClick", function(_, button)
         -- Releasing a drag also fires a click; it must not toggle the pause.
-        if GetTime() - dragStoppedAt < 0.2 then
+        if GetTime() - dragStoppedAt < DRAG_GRACE then
             return
         end
         if button == "LeftButton" then
@@ -782,28 +916,9 @@ local function setScripts()
         end
     end)
 
-    frame:SetScript("OnMouseWheel", function(_, delta)
-        if delta > 0 then
-            ns.Core:SwitchNow(false)
-        elseif delta < 0 then
-            ns.Core:SwitchNow(true)
-        end
-    end)
-
-    frame:SetScript("OnDragStart", function(self)
-        if not ns.db.locked then
-            self:StartMoving()
-        end
-    end)
-
-    frame:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        dragStoppedAt = GetTime()
-        local point, _, relativePoint, x, y = self:GetPoint()
-        if point then
-            ns.db.point = { point, "UIParent", relativePoint, x, y }
-        end
-    end)
+    frame:SetScript("OnMouseWheel", wheelSwitch)
+    frame:SetScript("OnDragStart", startDrag)
+    frame:SetScript("OnDragStop", stopDrag)
 
     frame:SetScript("OnEnter", function()
         isHovered = true
@@ -820,9 +935,6 @@ local function setScripts()
         -- Active transitions run every frame; steady updates are throttled to 30 Hz.
         if fadeStart then
             stepFade(now)
-        end
-        if nextFadeStart then
-            stepNextFade(now)
         end
         if sparkStart then
             stepSpark(now)
@@ -854,6 +966,7 @@ local function Build()
     frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     frame:RegisterForDrag("LeftButton")
     frame:EnableMouseWheel(true)
+    frame:SetHitRectInsets(0, 0, 0, 0)
 
     local shadow = createTex(frame, "BACKGROUND", 0, TEX_SHADOW, SHADOW_SIZE, SHADOW_SIZE, 0, 0, 0, 0.72)
     shadow:ClearAllPoints()
