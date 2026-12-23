@@ -54,15 +54,15 @@ local function createSlider(text, tip, minValue, maxValue, step, valueFormat, on
 
     local slider = CreateFrame("Slider", nil, panel, "BackdropTemplate")
     slider:SetOrientation("HORIZONTAL")
-    slider:SetSize(SLIDER_WIDTH, 16)
+    slider:SetSize(SLIDER_WIDTH, 17)
     slider:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+    -- Mismas piezas que el deslizador de las opciones del juego (OptionsSliderTemplate).
     slider:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = 1,
+        bgFile = "Interface\\Buttons\\UI-SliderBar-Background",
+        edgeFile = "Interface\\Buttons\\UI-SliderBar-Border",
+        tile = true, tileSize = 8, edgeSize = 8,
+        insets = { left = 3, right = 3, top = 6, bottom = 6 },
     })
-    slider:SetBackdropColor(0.08, 0.09, 0.1, 0.8)
-    slider:SetBackdropBorderColor(0.35, 0.37, 0.4, 1)
     slider:SetMinMaxValues(minValue, maxValue)
     slider:SetValueStep(step)
     slider:SetObeyStepOnDrag(true)
