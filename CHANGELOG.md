@@ -33,6 +33,7 @@ Menor: indicador nuevo, menú en el minimapa y pausas más listas.
 ### Corregido
 
 - El botón del minimapa sigue al ratón aunque el minimapa tenga otra escala.
+- Los nombres de las opciones caben enteros en su fila, en todos los idiomas.
 
 ## [0.2.1] - 2026-12-02
 
