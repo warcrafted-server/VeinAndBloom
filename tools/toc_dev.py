@@ -19,6 +19,8 @@ def main():
                 line = "## Title: VeinAndBloom (dev)"
             elif line.startswith("## Version:"):
                 line = "## Version: dev"
+            elif line.startswith("## IconTexture:"):
+                line = line.replace("AddOns\\VeinAndBloom\\", "AddOns\\VeinAndBloomDev\\")
             out.append(line)
     with open(os.path.join(ROOT, "VeinAndBloomDev.toc"), "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + "\n")
