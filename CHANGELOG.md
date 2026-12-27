@@ -12,6 +12,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Cambiado
 
+- Icono nuevo, flor y pico cruzados, en el minimapa y en la lista de addons.
+- El botón del minimapa tiene nombre, para que lo reconozcan los addons que recogen los iconos.
 - El deslizador de las opciones usa las piezas del juego en lugar del recuadro gris plano.
 - El widget muestra hierbas a la izquierda y minerales a la derecha: el activo iluminado y el otro en gris. Clic en uno para fijarlo (candado en el centro) y otra vez para soltarlo; clic en el centro para volver a alternar o pausar.
 

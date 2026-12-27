@@ -8,7 +8,7 @@
 ## X-License: WNCL-1.0
 ## X-Website: https://github.com/warcrafted-server/VeinAndBloom
 ## X-Curse-Project-ID: 1846283
-## IconTexture: Interface\Icons\INV_Misc_Flower_02
+## IconTexture: Interface\AddOns\VeinAndBloom\Media\Icon
 ## SavedVariables: VeinAndBloomDB, VeinAndBloomErrors
 
 Locales\enUS.lua

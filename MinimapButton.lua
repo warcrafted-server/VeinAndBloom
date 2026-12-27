@@ -5,10 +5,7 @@ local L = ns.L
 local BORDER = "Interface\\Minimap\\MiniMap-TrackingBorder"
 local BACKGROUND = "Interface\\Minimap\\UI-Minimap-Background"
 local HIGHLIGHT = "Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight"
-local LOGO = "Interface\\AddOns\\" .. addonName .. "\\Media\\Logo.tga"
-local CIRCLE = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
--- The logo is a rounded square; this keeps only its round emblem.
-local LOGO_CROP = 0.1
+local ICON = "Interface\\AddOns\\" .. addonName .. "\\Media\\MinimapIcon"
 
 local REFRESH = 0.5
 local RADIUS = 5
@@ -131,7 +128,7 @@ local function setScripts()
 end
 
 local function build()
-    button = CreateFrame("Button", nil, Minimap)
+    button = CreateFrame("Button", "VeinAndBloomMinimapButton", Minimap)
     button:SetSize(31, 31)
     button:SetFrameStrata("MEDIUM")
     button:SetFrameLevel(8)
@@ -151,16 +148,9 @@ local function build()
     background:SetPoint("CENTER")
 
     icon = button:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture(LOGO)
+    icon:SetTexture(ICON)
     icon:SetSize(20, 20)
     icon:SetPoint("CENTER", 0, 1)
-    icon:SetTexCoord(LOGO_CROP, 1 - LOGO_CROP, LOGO_CROP, 1 - LOGO_CROP)
-    if button.CreateMaskTexture then
-        local mask = button:CreateMaskTexture()
-        mask:SetTexture(CIRCLE, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-        mask:SetAllPoints(icon)
-        icon:AddMaskTexture(mask)
-    end
 
     button:SetHighlightTexture(HIGHLIGHT)
 
