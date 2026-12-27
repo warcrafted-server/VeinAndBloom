@@ -9,6 +9,7 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 ### Añadido
 
 - Fijar hierbas o minerales: deja de alternar y el material fijado se mantiene entre sesiones. Está terminado y apagado (`ns.CAN_PIN` en `Core.lua`); sale con la 0.4.0.
+- En la ventana de la guía, segunda dirección para copiar: la de las sugerencias de la web, con el addon ya elegido.
 
 ## [0.3.0] - 2026-12-27
 
