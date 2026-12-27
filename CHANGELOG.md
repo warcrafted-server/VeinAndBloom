@@ -11,6 +11,9 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - Fijar hierbas o minerales: deja de alternar y el material fijado se mantiene entre sesiones. Está terminado y apagado (`ns.CAN_PIN` en `Core.lua`); sale con la 0.4.0.
 - En la ventana de la guía, segunda dirección para copiar: la de las sugerencias de la web, con el addon ya elegido.
 
+### Cambiado
+- En la lista de addons del juego, todos los de Campfire Addons salen juntos, y al pasar el ratón por encima se ve la dirección de la web.
+
 ## [0.3.0] - 2026-12-27
 
 Menor: indicador nuevo, menú en el minimapa y pausas más listas.

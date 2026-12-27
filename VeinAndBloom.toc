@@ -1,8 +1,9 @@
 ## Interface: 16001
 ## Title: VeinAndBloom
-## Notes: Switches between herbs and ore on the minimap by itself, so you never ride past a node.
-## Notes-esES: Cambia solo entre hierbas y minerales en el minimapa, para que no se te escape ninguno.
-## Notes-esMX: Cambia solo entre hierbas y minerales en el minimapa, para que no se te escape ninguno.
+## Notes: Switches between herbs and ore on the minimap by itself, so you never ride past a node.|n|n|cffffd100Visit our website:|r campfire.techmarc.es
+## Notes-esES: Cambia solo entre hierbas y minerales en el minimapa, para que no se te escape ninguno.|n|n|cffffd100Visita nuestra web:|r campfire.techmarc.es
+## Notes-esMX: Cambia solo entre hierbas y minerales en el minimapa, para que no se te escape ninguno.|n|n|cffffd100Visita nuestra web:|r campfire.techmarc.es
+## Category: Campfire Addons
 ## Author: WarCrafted
 ## Version: @project-version@
 ## X-License: WNCL-1.0
