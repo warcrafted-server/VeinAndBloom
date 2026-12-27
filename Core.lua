@@ -32,6 +32,7 @@ ns.defaults = {
     pauseStealth = true,
     pauseMinimap = true,
     pauseHostile = true,
+    pauseStill = true,
     pauseResting = true,
     showHUD = true,
     locked = false,
@@ -193,6 +194,29 @@ local function hardBlockedReason()
     end
 end
 
+local function isEnemy(unit)
+    return clean(UnitCanAttack("player", unit)) and not clean(UnitIsDeadOrGhost(unit))
+end
+
+-- An enemy the player may be about to attack. Neutral creatures only count
+-- when aimed at, and riding past aggressive ones does not count either:
+-- otherwise the rotation would hardly ever run in the wild.
+local function enemyNear()
+    if isEnemy("target") or isEnemy("mouseover") or isEnemy("softenemy") then
+        return true
+    end
+    if IsMounted() or not (C_NamePlate and C_NamePlate.GetNamePlates) then
+        return false
+    end
+    for _, plate in ipairs(C_NamePlate.GetNamePlates()) do
+        local unit = plate.namePlateUnitToken
+        if unit and (clean(UnitReaction(unit, "player")) or 5) <= 3 and isEnemy(unit) then
+            return true
+        end
+    end
+    return false
+end
+
 -- First reason found wins; nil means the rotation may run.
 local function blockedReason()
     if ns.db.paused then
@@ -207,7 +231,7 @@ local function blockedReason()
     end
     -- Every switch triggers the global cooldown, so it waits while a fight is
     -- likely or where there are no nodes.
-    if ns.db.pauseHostile and clean(UnitCanAttack("player", "target")) and not clean(UnitIsDeadOrGhost("target")) then
+    if ns.db.pauseHostile and enemyNear() then
         return "hostile"
     end
     if ns.db.pauseResting and IsResting() then
@@ -215,6 +239,9 @@ local function blockedReason()
     end
     if ns.db.pauseMinimap and Minimap and Minimap:IsMouseOver() then
         return "minimap"
+    end
+    if ns.db.pauseStill and (clean(GetUnitSpeed("player")) or 1) <= 0 then
+        return "still"
     end
 end
 
@@ -467,7 +494,7 @@ end
   paused    manual pause     reason    nil or "manual", "combat", "dead",
                                        "taxi", "looting", "casting",
                                        "stealth", "hostile", "resting",
-                                       "minimap"
+                                       "minimap", "still"
   remaining seconds to the next switch     progress 0..1 (1 = just switched)
   interval  configured seconds
   In "pinned" mode there is no next switch: remaining and progress are 0 and

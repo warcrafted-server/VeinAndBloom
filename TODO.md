@@ -14,6 +14,7 @@
 ## Ideas sin anunciar
 
 - [ ] Recordar dónde has recogido y enseñarlo en el mapa y el minimapa.
+- [ ] **Cambio por cercanía** (petición del usuario, 27-12-2026: que cambiar no le quite el hechizo al atacar). Con los sitios recordados, dejar un rastreo fijo y cambiar solo al acercarse a un sitio conocido del otro material: de un cambio cada 5 s a unos pocos por zona. Los sitios, de lo recogido por el jugador y lo compartido por la web; las posiciones de Questie no se pueden publicar.
 - [ ] Compartir esos sitios por la web y un mapa de hierbas y minerales de Azeroth, como el de la pesca.
 - [ ] Vuelta de recolección que pase por los sitios recordados.
 - [ ] A qué zona ir según tu nivel de profesión.

@@ -17,7 +17,7 @@ Menor: indicador nuevo, menú en el minimapa y pausas más listas.
 ### Añadido
 
 - Botón en el borde del minimapa (en gris durante la pausa), con un menú para pausar, ocultar el indicador, ver lo que viene y abrir las opciones. Se puede arrastrar y quitar. Si Uniframe guarda los iconos del minimapa, su opción y esta son la misma.
-- Se para solo con un enemigo vivo seleccionado y en ciudades y posadas: cada cambio gasta el tiempo de reutilización global.
+- Se para solo cuando puedes necesitar tus hechizos, porque cada cambio los bloquea 1,5 segundos (tiempo de reutilización global): con un enemigo vivo seleccionado, bajo el ratón o delante; yendo a pie, con enemigos agresivos a la vista (placas de nombre activadas); y mientras estás quieto. También en ciudades y posadas. Cada pausa se puede quitar.
 - «Lo que viene»: lo primero de las opciones abre una ventana con la versión que tienes, la guía de la web y una lista corta de lo que estamos preparando.
 - VeinAndBloom también está en el menú de addons del minimapa del juego.
 - Pruebas automáticas (`tests/run.py`), que se pasan en cada subida.

@@ -2,7 +2,7 @@
 
 ### Added
 - **Minimap button** with a menu: pause, hide the widget, options and what's coming.
-- **It waits on its own** with an enemy targeted and in cities and inns.
+- **Your spells stay ready:** it waits with an enemy nearby, while you stand still, and in cities and inns.
 - **What's coming:** first button in the options, with the illustrated guide.
 
 ### Changed
@@ -16,7 +16,7 @@
 
 ### Añadido
 - **Botón en el minimapa** con un menú: pausar, ocultar el indicador, opciones y lo que viene.
-- **Se para solo** con un enemigo seleccionado y en ciudades y posadas.
+- **Tus hechizos, siempre listos:** espera con un enemigo cerca, mientras estás quieto y en ciudades y posadas.
 - **Lo que viene:** el primer botón de las opciones, con la guía con imágenes.
 
 ### Cambiado

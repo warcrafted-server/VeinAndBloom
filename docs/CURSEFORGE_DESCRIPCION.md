@@ -5,7 +5,7 @@
 ![The widget with herbs and with ore](https://campfire.techmarc.es/curseforge/veinandbloom-cambio-en.gif)
 
 - **See what is on:** herbs on the left, ore on the right, and a ring that empties until the next switch.
-- **It waits when you are busy:** in combat, casting, looting, with an enemy targeted, or resting in a city.
+- **Your spells stay ready:** every tracking switch blocks them for 1.5 seconds, so it only switches while you travel. It waits in combat, with an enemy nearby, while you stand still, and in cities.
 - **Only one profession?** That tracking stays on, always.
 
 ![VeinAndBloom waiting, with the reason](https://campfire.techmarc.es/curseforge/veinandbloom-espera-en.jpg)
@@ -32,7 +32,7 @@ It does not need any other addon. In 10 languages.
 ![El indicador con hierbas y con minerales](https://campfire.techmarc.es/curseforge/veinandbloom-cambio-es.gif)
 
 - **Mira qué está puesto:** hierbas a la izquierda, minerales a la derecha y un aro que se vacía hasta el siguiente cambio.
-- **Espera cuando estás ocupado:** en combate, al lanzar un hechizo, al despojar, con un enemigo seleccionado o descansando en una ciudad.
+- **Tus hechizos, siempre listos:** cada cambio de rastreo los bloquea 1,5 segundos, así que solo cambia mientras viajas. Espera en combate, con un enemigo cerca, cuando estás quieto y en las ciudades.
 - **¿Solo una profesión?** Ese rastreo se queda puesto siempre.
 
 ![VeinAndBloom esperando, con el motivo](https://campfire.techmarc.es/curseforge/veinandbloom-espera-es.jpg)

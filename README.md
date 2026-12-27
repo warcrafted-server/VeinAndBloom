@@ -26,7 +26,9 @@ Al entrar aparece el **indicador**, un poco por debajo del personaje: en el cent
 
 El **botón del minimapa** abre un menú con lo mismo.
 
-Se para solo en combate, muerto, en ruta de vuelo, al despojar y al lanzar hechizos o recolectar. También en sigilo, con el ratón sobre el minimapa, con un enemigo seleccionado y en ciudades y posadas; estas cuatro se pueden quitar.
+Se para solo en combate, muerto, en ruta de vuelo, al despojar y al lanzar hechizos o recolectar. También en sigilo, con el ratón sobre el minimapa, con un enemigo cerca, mientras estás quieto y en ciudades y posadas; estas cinco se pueden quitar.
+
+Cada cambio de rastreo bloquea los hechizos 1,5 segundos (el tiempo de reutilización global). El juego no deja evitarlo, así que VeinAndBloom cambia solo cuando no estorba.
 
 **Conviene saber:** en este juego los dos rastreos son hechizos y no pueden estar activos a la vez, así que cada cambio gasta el tiempo de reutilización global (1,5 s). Por eso espera cuando puedes necesitar tus habilidades.
 

@@ -63,6 +63,7 @@ local function buildPage()
     check("pauseStealth", L.OPT_STEALTH, L.OPT_STEALTH_TIP)
     check("pauseMinimap", L.OPT_MINIMAP, L.OPT_MINIMAP_TIP)
     check("pauseHostile", L.OPT_HOSTILE, L.OPT_HOSTILE_TIP)
+    check("pauseStill", L.OPT_STILL, L.OPT_STILL_TIP)
     check("pauseResting", L.OPT_RESTING, L.OPT_RESTING_TIP)
     check("chat", L.OPT_CHAT, L.OPT_CHAT_TIP)
 

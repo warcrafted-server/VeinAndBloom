@@ -56,7 +56,10 @@ InCombatLockdown = function() return COMBAT end UnitAffectingCombat = function()
 UnitIsDeadOrGhost = function() return false end UnitOnTaxi = function() return false end
 UnitCastingInfo = function() end UnitChannelInfo = function() end
 IsStealthed = function() return false end IsResting = function() return REST end
-UnitCanAttack = function() return TARGET end
+UnitCanAttack = function(_, unit) return ENEMY == unit or TARGET and unit == "target" end
+SPEED, REACTION, MOUNTED = 7, 2, false
+GetUnitSpeed = function() return SPEED end IsMounted = function() return MOUNTED end UnitReaction = function() return REACTION end
+C_NamePlate = { GetNamePlates = function() return { { namePlateUnitToken = "nameplate1" }, {} } end }
 C_Timer = { After = function(_, f) TIMERS[#TIMERS + 1] = f end }
 MuteSoundFile = function() MUTED = true end UnmuteSoundFile = function() MUTED = false end
 C_AddOns = { GetAddOnMetadata = function() return "0.0.0" end }
@@ -123,6 +126,11 @@ def switching():
             _G[w] = true local n = SWITCHES RUN(12) assert(SWITCHES == n, w) assert(NS.Core:GetState().reason, w) _G[w] = false
             RUN(6) assert(SWITCHES > n, w .. " no vuelve")
         end
+        local function stops(why) local n = SWITCHES RUN(12) assert(SWITCHES == n and NS.Core:GetState().reason == why, why) end
+        local function goes(what) local n = SWITCHES RUN(6) assert(SWITCHES > n, what) end
+        SPEED = 0 stops("still") NS.db.pauseStill = false goes("parado sin la pausa") NS.db.pauseStill = true SPEED = 7 goes("andando")
+        for _, unit in ipairs({ "mouseover", "softenemy", "nameplate1" }) do ENEMY = unit stops("hostile") end
+        REACTION = 4 goes("neutral a la vista") REACTION = 2 MOUNTED = true goes("montado") ENEMY = "target" stops("hostile") ENEMY = nil MOUNTED = false goes("sin enemigos")
         FIRE("LOOT_OPENED") local n = SWITCHES RUN(8) assert(SWITCHES == n) FIRE("LOOT_CLOSED") RUN(6) assert(SWITCHES > n)
         COMBAT = true n = SWITCHES NS.Core:SwitchNow() assert(SWITCHES == n)
     """)
