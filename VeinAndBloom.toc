@@ -1,15 +1,16 @@
 ## Interface: 16001
 ## Title: VeinAndBloom
-## Notes: Alternates Find Herbs and Find Minerals automatically, without cutting game sounds or tainting the UI.
-## Notes-esES: Alterna Buscar hierbas y Buscar minerales automáticamente, sin cortar los sonidos del juego ni contaminar la interfaz.
-## Notes-esMX: Alterna Buscar hierbas y Buscar minerales automáticamente, sin cortar los sonidos del juego ni contaminar la interfaz.
+## Notes: Switches between herbs and ore on the minimap by itself, so you never ride past a node.
+## Notes-esES: Cambia solo entre hierbas y minerales en el minimapa, para que no se te escape ninguno.
+## Notes-esMX: Cambia solo entre hierbas y minerales en el minimapa, para que no se te escape ninguno.
 ## Author: WarCrafted
 ## Version: @project-version@
 ## X-License: WNCL-1.0
 ## X-Website: https://github.com/warcrafted-server/VeinAndBloom
 ## X-Curse-Project-ID: 1846283
 ## IconTexture: Interface\AddOns\VeinAndBloom\Media\Icon
-## SavedVariables: VeinAndBloomDB, VeinAndBloomErrors
+## SavedVariables: VeinAndBloomDB
+## AddonCompartmentFunc: VeinAndBloom_OnCompartmentClick
 
 Locales\enUS.lua
 Locales\esES.lua
@@ -21,8 +22,8 @@ Locales\ruRU.lua
 Locales\koKR.lua
 Locales\zhCN.lua
 Locales\zhTW.lua
-Errors.lua
 Core.lua
 UI.lua
 MinimapButton.lua
+Web.lua
 Config.lua

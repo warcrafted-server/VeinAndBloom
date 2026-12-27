@@ -11,6 +11,9 @@ ns.SPELLS = {
     ore = 2580,
     treasure = 2481,
 }
+-- Fixing one material (0.4.0) is finished but not released yet: while false, nothing in the interface offers it.
+ns.CAN_PIN = false
+
 ns.KIND_ORDER = { "herb", "ore", "treasure" }
 
 ns.INTERVAL_MIN = 1.5
@@ -23,7 +26,7 @@ ns.SCALE_MAX = 2
 ns.DEFAULT_POINT = { "CENTER", "UIParent", "CENTER", 0, -160 }
 
 ns.defaults = {
-    interval = 2.5,
+    interval = 5,
     paused = false,
     includeTreasure = false,
     pauseStealth = true,
@@ -204,7 +207,7 @@ local function blockedReason()
     end
     -- Every switch triggers the global cooldown, so it waits while a fight is
     -- likely or where there are no nodes.
-    if ns.db.pauseHostile and UnitCanAttack("player", "target") and not UnitIsDeadOrGhost("target") then
+    if ns.db.pauseHostile and clean(UnitCanAttack("player", "target")) and not clean(UnitIsDeadOrGhost("target")) then
         return "hostile"
     end
     if ns.db.pauseResting and IsResting() then
@@ -251,6 +254,9 @@ end
 -- button looks like the bars reload. Its swipe is cleared right after it is
 -- set; the widget's own ring is marked with veinAndBloomOwn and left alone.
 local function hideSwitchCooldown(self, start, duration)
+    if GetTime() - lastSwitch > GCD_WINDOW + GCD_MAX or self:IsForbidden() then
+        return
+    end
     -- In combat the client hands secret values to SetCooldown; comparing them
     -- raises an error, and the switch never happens in combat anyway.
     if InCombatLockdown() or not start or not duration then
@@ -259,7 +265,7 @@ local function hideSwitchCooldown(self, start, duration)
     if issecretvalue and (issecretvalue(start) or issecretvalue(duration)) then
         return
     end
-    if self.veinAndBloomOwn or GetTime() - lastSwitch > GCD_WINDOW + GCD_MAX then
+    if self.veinAndBloomOwn then
         return
     end
     if duration <= 0 or duration > GCD_MAX then
@@ -531,7 +537,7 @@ function Core:SetPinned(kind)
         notify()
         return
     end
-    if (kind ~= "herb" and kind ~= "ore") or not (tracking.herb and tracking.ore) then
+    if not ns.CAN_PIN or (kind ~= "herb" and kind ~= "ore") or not (tracking.herb and tracking.ore) then
         ns.Print(L.MSG_PIN_INVALID, true)
         return
     end
@@ -623,7 +629,7 @@ local function initDB()
     end
     ns.db = VeinAndBloomDB
     ns.db.interval = math.min(math.max(tonumber(ns.db.interval) or ns.defaults.interval, ns.INTERVAL_MIN), ns.INTERVAL_MAX)
-    if ns.db.pinned ~= "herb" and ns.db.pinned ~= "ore" then
+    if not ns.CAN_PIN or (ns.db.pinned ~= "herb" and ns.db.pinned ~= "ore") then
         ns.db.pinned = nil
     end
 end

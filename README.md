@@ -1,98 +1,40 @@
 # VeinAndBloom
 
-VeinAndBloom es un addon para **World of Warcraft: Forever** que alterna automáticamente **Buscar hierbas** y **Buscar minerales** en el minimapa. Si tienes las dos profesiones activas, va cambiando de un rastreo al otro cada pocos segundos para que no se te escapen ni las plantas ni las vetas; si solo tienes una, deja ese rastreo fijo.
+Addon para **World of Warcraft: Forever** que cambia solo entre **Buscar hierbas** y **Buscar minerales** en el minimapa, para que no se te escape ningún nodo. Con una sola profesión, deja ese rastreo siempre puesto.
 
-El cambio se hace con la API de rastreo del minimapa (`C_Minimap.SetTracking`), identificando cada rastreo por su **Spell ID** (2383, 2580 y 2481), nunca con `CastSpellByName` ni con macros. Por eso no corta los sonidos del juego ni provoca `ADDON_ACTION_BLOCKED`.
-
-> **Versión 0.1.0, todavía sin probar en el juego.** Está pensada para el cliente 1.16 de Forever (Interface 16001). Si algo falla, el panel de opciones es el primer sitio donde mirar.
+[Guía con imágenes](https://campfire.techmarc.es/veinandbloom) · [CurseForge](https://www.curseforge.com/wow/addons/veinandbloom)
 
 ## Requisitos
 
-- **World of Warcraft: Forever** (cliente 1.16, Interface 16001).
-- **Herboristería** y/o **Minería**. Con una sola profesión el rastreo se queda fijo; con ninguna, el addon no tiene nada que hacer.
-- Opcional: **Buscar tesoros** (solo enanos), que se puede añadir a la rotación desde las opciones.
+- World of Warcraft: Forever (Interface 16001).
+- Herboristería, Minería o las dos. No necesita ningún otro addon.
 
 ## Instalación
 
-**CurseForge:** pendiente de publicar.
-
-**Manual:**
-
-1. Descarga o copia la carpeta `VeinAndBloom` en `World of Warcraft\_forever_\Interface\AddOns\`.
-2. Reinicia el juego para que el addon aparezca en la lista (un addon nuevo no se carga con `/reload`).
+Desde la app de CurseForge, buscando «VeinAndBloom». A mano: copia la carpeta `VeinAndBloom` en `World of Warcraft\_forever_\Interface\AddOns\` y reinicia el juego.
 
 ## Uso
 
-### El widget flotante
+Al entrar aparece el **indicador**, un poco por debajo del personaje: en el centro, el rastreo activo; a los lados, hierbas y minerales; alrededor, un aro que se vacía hasta el siguiente cambio.
 
-Al entrar al juego aparece un pequeño widget en el centro de la pantalla, un poco por debajo del personaje, con:
-
-- El **icono redondo del rastreo activo**, que se funde suavemente con el nuevo en cada cambio. Si está en pausa, se ve en gris.
-- El **icono pequeño del siguiente rastreo**, cuando la rotación está en marcha.
-- Un **aro** alrededor del icono, del color del material activo (verde hierbas, cobre minerales, dorado tesoros), que se vacía hasta el siguiente cambio; se queda quieto y en gris mientras la rotación espera.
-- Una **línea de estado** debajo que solo aparece cuando la rotación espera, con el motivo (En combate, Objetivo hostil, Descansando…) o «Pausado manualmente».
-- Un **tooltip** al pasar el ratón con el rastreo activo, el siguiente, el estado y los controles disponibles.
-
-Controles con el ratón:
-
-| Acción | Efecto |
+| En el indicador | Qué hace |
 | --- | --- |
-| Clic izquierdo | Pausa o reanuda la rotación (el icono se pone en gris al pausar). |
-| Clic derecho | Abre las opciones del addon. |
-| Rueda del ratón | Cambia de rastreo al momento (hacia arriba el siguiente, hacia abajo el anterior). No funciona en combate. |
-| Arrastrar con el botón izquierdo | Mueve el widget. |
+| Clic | Pausar o reanudar |
+| Clic derecho | Opciones |
+| Rueda del ratón | Cambiar ahora |
+| Arrastrar | Moverlo |
 
-Con la posición bloqueada (opción o `/vb lock`) el widget no se puede arrastrar.
+El **botón del minimapa** abre un menú con lo mismo.
 
-La rotación se pausa sola mientras estás **en combate**, **muerto o fantasma**, **en una ruta de vuelo**, con la **ventana de botín abierta** o **lanzando o canalizando** un hechizo (incluye recolectar). Opcionalmente también se pausa si estás **en sigilo**, si tienes el **ratón sobre el minimapa**, si tienes seleccionado un **enemigo vivo** o si estás en una **ciudad o posada**; todas vienen activadas.
+Se para solo en combate, muerto, en ruta de vuelo, al despojar y al lanzar hechizos o recolectar. También en sigilo, con el ratón sobre el minimapa, con un enemigo seleccionado y en ciudades y posadas; estas cuatro se pueden quitar.
 
-Cada cambio de rastreo activa el **tiempo de reutilización global** (1,5 s), porque en Classic Buscar hierbas y Buscar minerales son hechizos y no pueden estar activos a la vez. Por eso el addon evita cambiar cuando es probable que necesites tus habilidades.
-
-El addon también coloca un **botón en el borde del minimapa**: con el clic izquierdo pausa o reanuda la rotación y con el derecho abre las opciones; se puede arrastrar alrededor del minimapa y ocultar desde las opciones.
-
-### Comandos
-
-Los comandos son `/vb` y `/veinandbloom` (equivalentes).
-
-| Comando | Efecto |
-| --- | --- |
-| `/vb` | Abre las opciones. |
-| `/vb toggle` | Pausa o reanuda la rotación. |
-| `/vb status` | Escribe en el chat el estado, el rastreo activo y el siguiente. |
-| `/vb 5` | Cambia el intervalo a 5 segundos (admite de 1,5 a 30). |
-| `/vb reset` | Devuelve el widget a su posición por defecto. |
-| `/vb show` | Muestra u oculta el widget. |
-| `/vb lock` | Bloquea o desbloquea la posición del widget. |
-| `/vb errors` | Muestra los últimos errores de Lua del addon (`/vb errors clear` los borra). |
-| `/vb help` | Muestra la ayuda en el chat. |
+**Conviene saber:** en este juego los dos rastreos son hechizos y no pueden estar activos a la vez, así que cada cambio gasta el tiempo de reutilización global (1,5 s). Por eso espera cuando puedes necesitar tus habilidades.
 
 ## Configuración
 
-Las opciones están en **Opciones > AddOns > VeinAndBloom** (o con clic derecho en el widget, o `/vb`). Todas las casillas y deslizadores tienen tooltip.
+En **Esc > Opciones > AddOns > VeinAndBloom**: cada cuántos segundos cambia (de 1,5 a 30; 5 de fábrica), cuándo se para, Buscar tesoros (solo enanos), y el tamaño, el aro y el sitio del indicador. Se guarda en `VeinAndBloomDB`.
 
-### Rotación
-
-- **Rotación pausada:** detiene el cambio automático hasta que la reanudes. Es lo mismo que el clic izquierdo en el widget.
-- **Intervalo de cambio:** segundos entre un rastreo y el siguiente, de 1,5 a 30 (2,5 por defecto). Los intervalos cortos refrescan el minimapa más a menudo.
-- **Incluir Buscar tesoros:** solo enanos; añade Buscar tesoros a la rotación.
-- **Pausar en sigilo:** no cambia el rastreo mientras estás en sigilo o en acecho.
-- **Pausar con el ratón sobre el minimapa:** mantiene el rastreo actual mientras lees los tooltips del minimapa.
-- **Pausar con un objetivo hostil:** no cambia mientras tengas seleccionado un enemigo vivo.
-- **Pausar en ciudades y posadas:** no cambia en zonas de descanso, donde no hay nodos.
-
-### Widget
-
-- **Mostrar widget:** muestra u oculta el widget flotante.
-- **Bloquear posición:** evita moverlo sin querer al arrastrarlo.
-- **Mostrar barra de progreso:** muestra el anillo con lo que queda para el siguiente cambio.
-- **Escala:** tamaño del widget, de 0,5 a 2.
-- **Restablecer posición:** lo devuelve a su sitio, en el centro de la pantalla.
-
-### Chat
-
-- **Mensajes en el chat:** avisa cuando la rotación se pausa, se reanuda o se reconfigura. Los errores se muestran siempre.
-
-Los ajustes se guardan en las SavedVariables `VeinAndBloomDB`.
+Como atajo, `/vb` abre las opciones y `/vb help` enseña los demás comandos.
 
 ## Idiomas
 
@@ -100,13 +42,9 @@ Incluye 10 idiomas: inglés (enUS), español de España (esES), español de Lati
 
 ## Desarrollo
 
-La carpeta `AddOns\VeinAndBloomDev` es un **junction** a la raíz de este repositorio, para probar los cambios sin el empaquetado de por medio.
-
-- Ejecuta `python tools/toc_dev.py` para generar `VeinAndBloomDev.toc` a partir de `VeinAndBloom.toc`. Ese archivo está ignorado por git.
-- Vuelve a ejecutarlo si cambia la lista de archivos del `.toc`.
-- No tengas activas a la vez la copia de desarrollo y la publicada: comparten las SavedVariables `VeinAndBloomDB`.
-
-Para publicar, sube un tag `vX.Y.Z`; el workflow de GitHub empaqueta el addon con [BigWigsMods/packager](https://github.com/BigWigsMods/packager).
+- `python tests/run.py` pasa las pruebas (necesita `pip install lupa`) y `luacheck .` revisa el código.
+- `python tools/toc_dev.py` genera `VeinAndBloomDev.toc`, para enlazar este repositorio como `AddOns\VeinAndBloomDev`. Hay que repetirlo si cambia la lista de archivos. No actives a la vez esa copia y la publicada.
+- Al subir un tag `vX.Y.Z`, GitHub empaqueta el addon con [BigWigsMods/packager](https://github.com/BigWigsMods/packager) y lo publica.
 
 ## Créditos y licencia
 

@@ -36,7 +36,7 @@ end
 -- Direction from the minimap centre to the cursor, so the button stays on the
 -- ring while it is dragged.
 local function cursorAngle()
-    local scale = UIParent:GetEffectiveScale()
+    local scale = Minimap:GetEffectiveScale()
     local cursorX, cursorY = GetCursorPosition()
     cursorX, cursorY = cursorX / scale, cursorY / scale
     local centerX, centerY = Minimap:GetCenter()
@@ -88,22 +88,43 @@ local function showTooltip()
     end
     GameTooltip:AddLine(L.TOOLTIP_STATUS:format(statusText(state)), 1, 1, 1, true)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(L.TOOLTIP_LEFT, 1, 1, 1, true)
+    GameTooltip:AddLine(L.TOOLTIP_MENU, 1, 1, 1, true)
     GameTooltip:AddLine(L.TOOLTIP_RIGHT, 1, 1, 1, true)
     GameTooltip:AddLine(L.TOOLTIP_DRAG, 1, 1, 1, true)
     GameTooltip:Show()
 end
 
+-- Everything the player can do, one click away.
+local function openMenu()
+    GameTooltip:Hide()
+    if type(MenuUtil) ~= "table" or not MenuUtil.CreateContextMenu then
+        ns.OpenOptions()
+        return
+    end
+    MenuUtil.CreateContextMenu(button, function(_, root)
+        root:CreateTitle(L.ADDON_NAME)
+        root:CreateButton(ns.db.paused and L.MENU_RESUME or L.MENU_PAUSE, function()
+            ns.Core:TogglePause()
+        end)
+        root:CreateButton(ns.db.showHUD and L.MENU_HIDE or L.OPT_SHOW, function()
+            ns.db.showHUD = not ns.db.showHUD
+            ns.UI:ApplySettings()
+        end)
+        root:CreateButton(L.OPT_COMING, ns.OpenAbout)
+        root:CreateButton(L.MENU_OPTIONS, ns.OpenOptions)
+    end)
+end
+
 local function setScripts()
     button:SetScript("OnClick", function(_, mouseButton)
-        -- Releasing a drag also fires a click; it must not toggle the pause.
+        -- Releasing a drag also fires a click; it must not open the menu.
         if GetTime() - dragStoppedAt < DRAG_GRACE then
             return
         end
-        if mouseButton == "LeftButton" then
-            ns.Core:MainClick()
-        elseif mouseButton == "RightButton" and ns.OpenOptions then
+        if mouseButton == "RightButton" then
             ns.OpenOptions()
+        else
+            openMenu()
         end
     end)
 
@@ -159,6 +180,14 @@ local function build()
     ns.MinimapButton.Apply()
 end
 
+-- While Uniframe keeps the button, its option and ours are the same one. nil: Uniframe is missing or does not hold it.
+local function inUniframe(show)
+    local ask = type(Uniframe) == "table" and Uniframe.MinimapButton
+    if button and type(ask) == "function" then
+        return ask(button, show)
+    end
+end
+
 ns.MinimapButton = {
     Apply = function()
         if not button or not ns.db then
@@ -168,6 +197,20 @@ ns.MinimapButton = {
         button:SetShown(ns.db.showMinimapButton and true or false)
         position()
         updateIcon()
+    end,
+    IsShown = function()
+        local shown = inUniframe()
+        if shown == nil then
+            shown = ns.db.showMinimapButton
+        end
+        return shown and true or false
+    end,
+    -- Only for a choice made by the player, never on login.
+    SetShown = function(show)
+        if inUniframe(show) == nil then
+            ns.db.showMinimapButton = show
+            ns.MinimapButton.Apply()
+        end
     end,
 }
 

@@ -8,30 +8,31 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Añadido
 
-- Fijar hierbas o minerales con `/vb pin herb|ore|off`: deja de alternar y el material fijado se mantiene entre sesiones. Clic izquierdo en el widget (o `/vb toggle`) lo suelta y vuelve a alternar.
+- Fijar hierbas o minerales: deja de alternar y el material fijado se mantiene entre sesiones. Está terminado y apagado (`ns.CAN_PIN` en `Core.lua`); sale con la 0.4.0.
 
-### Cambiado
+## [0.3.0] - 2026-12-27
 
-- Icono nuevo, flor y pico cruzados, en el minimapa y en la lista de addons.
-- El botón del minimapa tiene nombre, para que lo reconozcan los addons que recogen los iconos.
-- El deslizador de las opciones usa las piezas del juego en lugar del recuadro gris plano.
-- El widget muestra hierbas a la izquierda y minerales a la derecha: el activo iluminado y el otro en gris. Clic en uno para fijarlo (candado en el centro) y otra vez para soltarlo; clic en el centro para volver a alternar o pausar.
-
-## [0.3.0] - 2026-12-05
+Menor: indicador nuevo, menú en el minimapa y pausas más listas.
 
 ### Añadido
 
-- Registro de errores propios: los errores de Lua de VeinAndBloom se guardan agrupados en `VeinAndBloomErrors` (SavedVariables), se avisa una vez por sesión y se consultan con `/vb errors` (`/vb errors clear` para vaciarlo).
-- Botón en el borde del minimapa con el logo del addon (en gris durante la pausa): clic izquierdo pausa o reanuda, clic derecho abre las opciones, se puede arrastrar alrededor del minimapa y ocultar desde las opciones.
-- Pausa con un objetivo hostil vivo seleccionado y pausa en ciudades y posadas (zonas de descanso), activadas por defecto: cada cambio activa el tiempo de reutilización global.
+- Botón en el borde del minimapa (en gris durante la pausa), con un menú para pausar, ocultar el indicador, ver lo que viene y abrir las opciones. Se puede arrastrar y quitar. Si Uniframe guarda los iconos del minimapa, su opción y esta son la misma.
+- Se para solo con un enemigo vivo seleccionado y en ciudades y posadas: cada cambio gasta el tiempo de reutilización global.
+- «Lo que viene»: lo primero de las opciones abre una ventana con la versión que tienes, la guía de la web y una lista corta de lo que estamos preparando.
+- VeinAndBloom también está en el menú de addons del minimapa del juego.
+- Pruebas automáticas (`tests/run.py`), que se pasan en cada subida.
 
 ### Cambiado
 
-- Al cambiar de rastreo ya no suena el clic: se silencia solo ese sonido durante el cambio.
-- Las barras de acción ya no muestran el destello del tiempo de reutilización global que provoca cada cambio de rastreo (el tiempo sigue existiendo; solo se oculta su dibujo).
-- Nuevo aspecto del widget: disco oscuro con sombra y el icono redondo sin el bisel cuadrado, un aro fino del color del material activo (verde hierbas, cobre minerales, dorado tesoros) que se vacía hasta el siguiente cambio y queda quieto en gris mientras espera, y fundido con un leve pulso al cambiar de icono.
-- El texto bajo el widget ya no muestra los segundos: solo aparece cuando la rotación espera, con el motivo.
-- Rediseño visual del widget como astrolabio dual de relevo con texturas originales en `Media/`: dial principal con doble anillo giratorio con inercia, cometa luminoso siguiendo el arco de progreso, puente lateral metálico con conducto de luz que conecta con la gema del siguiente rastreo, chispa viajera y deslizamiento del icono al alternar, glifo de pausa centrado, placa inferior integrada para el estado y tooltip coloreado por material y estado.
+- Indicador nuevo: hierbas a la izquierda, minerales a la derecha y el activo iluminado, con un aro de su color que se vacía hasta el siguiente cambio. El texto de debajo solo sale cuando está esperando, con el motivo.
+- Las opciones usan las filas del juego, en Opciones > AddOns, como las de cualquier otra página.
+- Al cambiar de rastreo ya no suena el clic, y las barras de acción no enseñan el destello del tiempo de reutilización global (el tiempo sigue existiendo).
+- El intervalo de fábrica pasa de 2,5 a 5 segundos, para no gastar tanto tiempo de reutilización. Quien ya lo tenía conserva el suyo.
+- Icono nuevo, flor y pico cruzados.
+
+### Corregido
+
+- El botón del minimapa sigue al ratón aunque el minimapa tenga otra escala.
 
 ## [0.2.1] - 2026-12-02
 

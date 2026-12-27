@@ -5,7 +5,7 @@ self = false
 
 globals = {
     "VeinAndBloomDB",
-    "VeinAndBloomErrors",
+    "VeinAndBloom_OnCompartmentClick",
     "SLASH_VEINANDBLOOM1",
     "SLASH_VEINANDBLOOM2",
     "SlashCmdList",
@@ -16,8 +16,9 @@ read_globals = {
     "CreateFrame", "UIParent", "Minimap", "GameTooltip", "DEFAULT_CHAT_FRAME",
     "GetTime", "GetCursorPosition", "GetLocale", "GetSpellTexture", "InCombatLockdown", "UnitAffectingCombat",
     "UnitIsDeadOrGhost", "UnitOnTaxi", "UnitCanAttack", "IsResting", "UnitCastingInfo", "UnitChannelInfo", "IsStealthed",
-    "issecretvalue", "debugstack", "date", "geterrorhandler", "seterrorhandler", "MuteSoundFile", "UnmuteSoundFile", "hooksecurefunc", "wipe", "strtrim", "strsplit", "strlower",
-    "Settings", "SettingsPanel", "InterfaceOptions_AddCategory", "InterfaceOptionsFrame_OpenToCategory",
+    "issecretvalue", "MuteSoundFile", "UnmuteSoundFile", "hooksecurefunc", "wipe", "strtrim", "strsplit", "strlower",
+    "Settings", "CreateSettingsListSectionHeaderInitializer", "CreateSettingsButtonInitializer", "MinimalSliderWithSteppersMixin",
+    "MenuUtil", "Uniframe", "C_AddOns", "C_Spell", "IsControlKeyDown", "IsMetaKeyDown",
     "GameFontNormalLarge", "GameFontHighlight", "GameFontHighlightSmall", "GameFontNormal",
     "BackdropTemplateMixin", "PlaySound", "SOUNDKIT",
 }

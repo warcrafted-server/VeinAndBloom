@@ -1,26 +1,30 @@
-## 0.3.0 (2026-12-05)
+## 0.3.0 (2026-12-27)
 
 ### Added
-- Minimap button with the addon logo (grey while paused): left-click pauses or resumes, right-click opens the options, drag it around the minimap; it can be hidden in the options.
-- Pause while a living hostile target is selected and in cities and inns (resting areas), both on by default: every switch triggers the global cooldown.
-- Error log for VeinAndBloom's own Lua errors: `/vb errors` shows them, `/vb errors clear` empties it.
+- **Minimap button** with a menu: pause, hide the widget, options and what's coming.
+- **It waits on its own** with an enemy targeted and in cities and inns.
+- **What's coming:** first button in the options, with the illustrated guide.
 
 ### Changed
-- New widget look: round astrolabe with a ring in the colour of the active material that empties until the next switch, the next tracking on a side gem, and a smooth cross-fade between icons.
-- Switching no longer plays the tracking click, and the action bars no longer flash the global cooldown it causes.
-- The text under the widget only appears when the rotation is waiting, with the reason.
+- **New widget:** herbs on the left, ore on the right, and a ring that empties until the next switch.
+- **Options with the game's own look,** in Options > AddOns.
+- **Quiet switches:** no click, and the action bars no longer flash.
+- It now switches every 5 seconds by default instead of 2.5. Your own setting is kept.
+- New icon.
 
-## 0.3.0 (2026-12-05)
+## 0.3.0 (2026-12-27) · Español
 
 ### Añadido
-- Botón en el minimapa con el logo del addon (gris en pausa): clic izquierdo pausa o reanuda, clic derecho abre las opciones, se arrastra alrededor del minimapa y se puede ocultar en las opciones.
-- Pausa con un objetivo hostil vivo seleccionado y en ciudades y posadas (zonas de descanso), activadas por defecto: cada cambio activa el tiempo de reutilización global.
-- Registro de los errores de Lua propios: `/vb errors` los muestra y `/vb errors clear` lo vacía.
+- **Botón en el minimapa** con un menú: pausar, ocultar el indicador, opciones y lo que viene.
+- **Se para solo** con un enemigo seleccionado y en ciudades y posadas.
+- **Lo que viene:** el primer botón de las opciones, con la guía con imágenes.
 
 ### Cambiado
-- Nuevo aspecto del widget: astrolabio redondo con un aro del color del material activo que se vacía hasta el siguiente cambio, el siguiente rastreo en una gema lateral y fundido suave entre iconos.
-- Al cambiar ya no suena el clic del rastreo y las barras de acción no muestran el destello del tiempo de reutilización global.
-- El texto bajo el widget solo aparece cuando la rotación espera, con el motivo.
+- **Indicador nuevo:** hierbas a la izquierda, minerales a la derecha y un aro que se vacía hasta el siguiente cambio.
+- **Opciones con el aspecto del juego,** en Opciones > AddOns.
+- **Cambios sin ruido:** ya no suena el clic ni parpadean las barras de acción.
+- De fábrica cambia cada 5 segundos en vez de cada 2,5. Si lo tenías ajustado, se queda como estaba.
+- Icono nuevo.
 
 ## 0.2.1 (2026-12-02)
 

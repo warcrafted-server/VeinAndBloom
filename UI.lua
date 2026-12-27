@@ -682,8 +682,8 @@ local function UpdateTooltip(state)
     GameTooltip:AddLine(L.TOOLTIP_STATUS:format(statusText(state)), statusColor[1], statusColor[2], statusColor[3])
 
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(L.TOOLTIP_LEFT, TIP_MUTED[1], TIP_MUTED[2], TIP_MUTED[3])
-    if satelliteVisible(state) then
+    GameTooltip:AddLine(state.pinned and L.TOOLTIP_SATELLITE_PINNED or L.TOOLTIP_LEFT, TIP_MUTED[1], TIP_MUTED[2], TIP_MUTED[3])
+    if ns.CAN_PIN and satelliteVisible(state) then
         GameTooltip:AddLine(L.TOOLTIP_SATELLITE, TIP_MUTED[1], TIP_MUTED[2], TIP_MUTED[3])
     end
     GameTooltip:AddLine(L.TOOLTIP_RIGHT, TIP_MUTED[1], TIP_MUTED[2], TIP_MUTED[3])
@@ -732,7 +732,8 @@ local function buildSatellite(kind, sign)
     button:SetFrameLevel(frame:GetFrameLevel() + 1)
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     button:RegisterForDrag("LeftButton")
-    button:EnableMouseWheel(true)
+    button:EnableMouse(ns.CAN_PIN)
+    button:EnableMouseWheel(ns.CAN_PIN)
     sat.button = button
 
     createTex(button, "BACKGROUND", 3, TEX_CIRCLE, NEXT_HOLDER_SIZE - 4, NEXT_HOLDER_SIZE - 4, 0.04, 0.05, 0.06, 0.98)
