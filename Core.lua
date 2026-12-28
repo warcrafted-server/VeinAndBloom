@@ -11,7 +11,7 @@ ns.SPELLS = {
     ore = 2580,
     treasure = 2481,
 }
--- Fixing one material (0.4.0) is finished but not released yet: while false, nothing in the interface offers it.
+-- Fixing one material (0.5.0) is finished but not released yet: while false, nothing in the interface offers it.
 ns.CAN_PIN = false
 
 ns.KIND_ORDER = { "herb", "ore", "treasure" }

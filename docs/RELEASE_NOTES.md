@@ -1,3 +1,25 @@
+## 0.4.0 (2026-12-28)
+
+### Added
+- **Explorer's Diary.** The herbs and ore you gather now earn you medals: bronze, silver and gold, for each trade and for each zone. Chests, quests, vendors, trainers and loot count too. Open it from the minimap button.
+- **Ranks,** from Explorer to Legend of Azeroth. Others in your guild and group who have the diary see yours when they point at you.
+- **Zones of the week.** Every Wednesday, two zones we know little about are worth double.
+- **Share it and seal your medals.** Copy the link, look at the data in your browser, press Send, and paste the code you get back into the diary. On the website you will find your ranking, and which nodes you were the first to find.
+- A dot on the minimap button when there is a newer version of VeinAndBloom.
+
+Nothing leaves your computer until you send it. Only places, quests, prices and loot are noted, never your account, realm, guild, chat or other players. Turn it off in Options > AddOns > VeinAndBloom.
+
+## 0.4.0 (2026-12-28) · Español
+
+### Añadido
+- **Diario del explorador.** Las hierbas y los minerales que recoges ahora te dan medallas: de bronce, plata y oro, por oficio y por zona. También cuentan cofres, misiones, vendedores, instructores y botín. Se abre desde el botón del minimapa.
+- **Rangos,** de Explorador a Leyenda de Azeroth. Los de tu hermandad y tu grupo que tengan el diario ven el tuyo al señalarte.
+- **Zonas de la semana.** Cada miércoles, dos zonas de las que sabemos poco valen el doble.
+- **Compártelo y sella tus medallas.** Copia el enlace, mira los datos en tu navegador, pulsa Enviar y pega en el diario el código que te da. En la web tienes tu puesto en el ranking y las vetas y hierbas que encontraste antes que nadie.
+- Un punto en el botón del minimapa cuando hay una versión más nueva de VeinAndBloom.
+
+Nada sale de tu ordenador hasta que tú lo envías. Solo se apuntan sitios, misiones, precios y botín, nunca tu cuenta, reino, hermandad, chat ni otros jugadores. Se apaga en Opciones > AddOns > VeinAndBloom.
+
 ## 0.3.0 (2026-12-27)
 
 ### Added

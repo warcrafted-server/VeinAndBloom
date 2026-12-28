@@ -28,4 +28,7 @@ Updates.lua
 UI.lua
 MinimapButton.lua
 Web.lua
+Campfire.lua
+CampfireDiary.lua
+CampfireNews.lua
 Config.lua

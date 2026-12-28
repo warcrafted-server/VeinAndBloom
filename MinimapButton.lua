@@ -110,6 +110,9 @@ local function openMenu()
             ns.db.showHUD = not ns.db.showHUD
             ns.UI:ApplySettings()
         end)
+        for _, item in ipairs(ns.CampfireDo.Menu() or {}) do
+            root:CreateButton(item[1], item[2])
+        end
         root:CreateButton(L.OPT_COMING, ns.OpenAbout)
         root:CreateButton(L.MENU_OPTIONS, ns.OpenOptions)
     end)

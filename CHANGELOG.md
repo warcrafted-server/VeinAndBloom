@@ -8,8 +8,16 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ### Añadido
 
+- Fijar hierbas o minerales: deja de alternar y el material fijado se mantiene entre sesiones. Está terminado y apagado (`ns.CAN_PIN` en `Core.lua`); sale con la 0.5.0.
+
+## [0.4.0] - 2026-12-28
+
+Menor: diario del explorador.
+
+### Añadido
+
+- Diario del explorador: hierbas, vetas, cofres, misiones, vendedores, instructores y botín se apuntan solos y dan medallas de bronce, plata y oro y un rango. Se abre desde el botón del minimapa. Si el jugador quiere, lo comparte desde el navegador y sella sus medallas en la web. Es el mismo módulo que llevan otros addons de Campfire (`Campfire.lua`, `CampfireDiary.lua` y `Media/CampfireMedals.blp`; el original, en `addon-kit`): si hay varios, trabaja uno y todos guardan lo mismo.
 - Aviso de versión nueva: si alguien de tu hermandad o de tu grupo lleva una más nueva, sale un punto en el botón del minimapa y se dice cuál al pasar el ratón. Solo viaja el número de versión, entre jugadores, y se apaga en las opciones.
-- Fijar hierbas o minerales: deja de alternar y el material fijado se mantiene entre sesiones. Está terminado y apagado (`ns.CAN_PIN` en `Core.lua`); sale con la 0.4.0.
 - En la ventana de la guía, segunda dirección para copiar: la de las sugerencias de la web, con el addon ya elegido.
 
 ### Cambiado

@@ -87,6 +87,16 @@ local function buildPage()
             ns.Updates.IsEnabled, ns.Updates.SetEnabled), tip)
     end
 
+    local diary = ns.Campfire.Texts()
+    header(diary.title)
+    button(diary.openRow, diary.openButton, function()
+        ns.CampfireDo.Open(1)
+    end, diary.openTip)
+    for _, option in ipairs(ns.Campfire.Options()) do
+        Settings.CreateCheckbox(category, Settings.RegisterProxySetting(category, "VeinAndBloom_" .. option[1], "boolean", option[2], true,
+            option[4], option[5]), option[3])
+    end
+
     Settings.RegisterAddOnCategory(category)
 end
 

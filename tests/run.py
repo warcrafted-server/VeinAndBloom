@@ -16,10 +16,12 @@ CLOCK, LOCALE, CHAT, ALL, TIMERS = 100, LOCALE or "enUS", {}, {}, {}
 KNOWN = KNOWN or { 2383, 2580 }          -- rastreos que conoce el personaje
 SWITCHES, TARGET, REST, COMBAT, OVER = 0, false, false, false, false
 local function widget(kind)
-    local w = { scripts = {}, shown = true, kind = kind }
+    local w = { scripts = {}, shown = true, kind = kind, events = {} }
     ALL[#ALL + 1] = w
     local special = {
         SetScript = function(s, e, f) s.scripts[e] = f end,
+        RegisterEvent = function(s, e) s.events[e] = true end, UnregisterEvent = function(s, e) s.events[e] = nil end,
+        RegisterUnitEvent = function(s, e) s.events[e] = true end,
         HookScript = function(s, e, f) s.scripts[e] = f end,
         Show = function(s) s.shown = true end, Hide = function(s) s.shown = false end,
         SetShown = function(s, v) assert(type(v) == "boolean") s.shown = v end,
@@ -48,6 +50,9 @@ GameTooltip.AddLine = function(_, t) TIP[#TIP + 1] = t end
 CreateFrame = function(kind, name) local w = widget(kind) if name then w.name = name _G[name] = w end return w end
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, t) CHAT[#CHAT + 1] = t end }
 GetTime = function() return CLOCK end
+time = function() return 1766900000 end date = function() return "261228" end
+IsInInstance = function() return false end UnitGUID = function() end UISpecialFrames, StaticPopupDialogs = {}, {}
+C_Map = { GetBestMapForUnit = function() return 1429 end, GetMapInfo = function(id) return { name = "Z" .. id, mapType = 3 } end }
 GetLocale = function() return LOCALE end
 GetCursorPosition = function() return 0, 0 end
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
@@ -94,7 +99,7 @@ MenuUtil = { CreateContextMenu = function(owner, build) MENU = {} build(owner, {
     CreateTitle = function() end, CreateButton = function(_, text, f) MENU[#MENU + 1] = { text = text, click = f } end }) end }
 
 local function dispatch(event, arg)
-    for i = 1, #ALL do local f = ALL[i].kind == "Frame" and ALL[i].scripts.OnEvent if f then f(ALL[i], event, arg) end end
+    for i = 1, #ALL do local f = ALL[i].kind == "Frame" and ALL[i].events[event] and ALL[i].scripts.OnEvent if f then f(ALL[i], event, arg) end end
 end
 function FIRE(event, arg) dispatch(event, arg) end
 function RUN(seconds)
@@ -160,9 +165,9 @@ def options():
 def minimap():
     game().execute("""
         local L, b = NS.L, VeinAndBloomMinimapButton
-        b.scripts.OnClick(b, "LeftButton") assert(#MENU == 4 and MENU[1].text == L.MENU_PAUSE and MENU[3].text == L.OPT_COMING)
-        MENU[1].click() assert(NS.db.paused) MENU[2].click() assert(not NS.db.showHUD) MENU[3].click()
-        b.scripts.OnClick(b, "LeftButton") assert(MENU[1].text == L.MENU_RESUME and MENU[2].text == L.OPT_SHOW) MENU[4].click() assert(OPENED)
+        b.scripts.OnClick(b, "LeftButton") assert(#MENU == 6 and MENU[1].text == L.MENU_PAUSE and MENU[3].text == "Explorer's Diary" and MENU[4].text == "Share what you found" and MENU[5].text == L.OPT_COMING)
+        MENU[1].click() assert(NS.db.paused) MENU[2].click() assert(not NS.db.showHUD) MENU[5].click()
+        b.scripts.OnClick(b, "LeftButton") assert(MENU[1].text == L.MENU_RESUME and MENU[2].text == L.OPT_SHOW) MENU[6].click() assert(OPENED)
         OPENED = nil b.scripts.OnClick(b, "RightButton") assert(OPENED) b.scripts.OnEnter(b)
         OPENED = nil COMBAT = true VeinAndBloom_OnCompartmentClick() assert(not OPENED) COMBAT = false
         -- Sola, manda su opción; con Uniframe guardando el icono, la de Uniframe.
@@ -171,6 +176,17 @@ def minimap():
         Uniframe = { MinimapButton = function(button, show) assert(button == b) if show ~= nil then kept = show end return kept end }
         assert(o.get() == false) o.set(true) assert(kept and o.get() and NS.db.showMinimapButton)
         Uniframe = { MinimapButton = function() end } assert(o.get() == true) o.set(false) assert(not NS.db.showMinimapButton)
+    """)
+
+
+def diary():
+    """El módulo es igual en todos los addons y sus pruebas están en addon-kit; aquí, que esté bien enchufado."""
+    game().execute("""
+        local L, b = NS.L, VeinAndBloomMinimapButton
+        assert(ROW("Explorer's Diary").kind == "header" and ROW("Medals and discoveries").text == "Open the diary")
+        assert(VeinAndBloomDB.campfire and VeinAndBloomDB.interval, "guarda lo suyo junto a los ajustes")
+        assert(NS.Campfire.Add("n.1617.1429.100.200.h")) b.scripts.OnClick(b, "LeftButton") assert(MENU[4].text == "Share what you found (1)")
+        ROW("Note down what I discover").setting.set(false) assert(NS.CampfireDo.Count() == 0 and not NS.Campfire.Add("n.1617.1429.300.200.h"))
     """)
 
 
@@ -216,7 +232,7 @@ def texts():
 
 
 def package():
-    for name in FILES + ["Media/Icon.tga", "Media/MinimapIcon.tga", "Media/Campfire.tga"]:
+    for name in FILES + ["Media/Icon.tga", "Media/MinimapIcon.tga", "Media/Campfire.tga", "Media/CampfireMedals.blp"]:
         assert (ROOT / name).is_file(), name
     version = (ROOT / "VERSION").read_text().strip()
     assert re.search(rf"^## \[{re.escape(version)}\] - \d{{4}}-\d\d-\d\d$", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.M), version
@@ -225,7 +241,7 @@ def package():
 
 
 failed = 0
-for test in (switching, professions, options, minimap, reserved, texts, package):
+for test in (switching, professions, options, minimap, diary, reserved, texts, package):
     try:
         test()
         print("ok   ", test.__name__)
