@@ -81,6 +81,11 @@ local function buildPage()
     end, L.OPT_RESET_POS_TIP)
     Settings.CreateCheckbox(category, register("showMinimapButton", L.OPT_MINIMAP_BUTTON, ns.MinimapButton.IsShown,
         ns.MinimapButton.SetShown), L.OPT_MINIMAP_BUTTON_TIP)
+    if ns.Updates then
+        local label, tip = ns.Updates.Option()
+        Settings.CreateCheckbox(category, Settings.RegisterProxySetting(category, "VeinAndBloom_updates", "boolean", label, true,
+            ns.Updates.IsEnabled, ns.Updates.SetEnabled), tip)
+    end
 
     Settings.RegisterAddOnCategory(category)
 end

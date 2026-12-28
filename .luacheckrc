@@ -12,6 +12,7 @@ globals = {
 }
 
 read_globals = {
+    "C_ChatInfo", "Enum", "GetNumGroupMembers", "IsInGroup", "IsInGuild", "IsInInstance", "IsInRaid", "time", -- Updates.lua
     "C_Minimap", "C_Timer", "GetNumTrackingTypes", "GetTrackingInfo", "SetTracking",
     "CreateFrame", "UIParent", "Minimap", "GameTooltip", "DEFAULT_CHAT_FRAME",
     "GetTime", "GetCursorPosition", "GetLocale", "GetSpellTexture", "InCombatLockdown", "UnitAffectingCombat",
