@@ -5,9 +5,10 @@ local ADDON, NS = ...
 -- Lo que se descubre jugando, las medallas y el enlace para compartirlo. Un addon no puede enviar nada: se enseña un enlace
 -- con los datos dentro, el jugador lo pega en su navegador, la web los muestra antes de recibirlos y le da un código para sellar
 -- las medallas. Nunca se apunta nada de otros jugadores, ni la cuenta, el reino, la hermandad o el chat.
+-- Cada personaje tiene lo suyo, y un solo enlace lleva lo de todos. El GUID solo los distingue en este ordenador: no se envía.
 -- El mismo archivo vale para todos los addons. Si hay varios, solo trabaja la copia más nueva y guarda lo mismo en todos
 -- (<Addon>DB.campfire): apagar o quitar uno no pierde nada. La ventana está en CampfireDiary.lua.
-local Campfire = { VERSION = 1, addon = ADDON, name = (ADDON:gsub("Dev$", "")), ns = NS }
+local Campfire = { VERSION = 2, addon = ADDON, name = (ADDON:gsub("Dev$", "")), ns = NS }
 NS.Campfire = Campfire
 
 _G.CampfireData = _G.CampfireData or { copies = {} }
@@ -26,12 +27,13 @@ local LOOT = 5              -- segundos en que un avance de misión se atribuye 
 local NEAR = { q = 15, n = 8, p = 15 }
 local PLACES = { q = 5, n = 400, p = 5 }
 
--- Medallas: cuántos descubrimientos pide cada metal. Los mismos números que la web (exploradores.mjs).
+-- Medallas: cuántos descubrimientos pide cada metal. Los mismos números que la web (medallas.mjs).
+-- De una misión cuenta la misión, no cada paso; de un vendedor o un instructor, conocerlo.
 Campfire.CRAFTS = {
-    { key = "herb", 25, 100, 300 }, { key = "ore", 25, 100, 300 }, { key = "quest", 25, 100, 300 },
-    { key = "vendor", 10, 40, 100 }, { key = "trainer", 5, 15, 40 }, { key = "chest", 10, 40, 120 },
+    { key = "herb", 50, 300, 1000 }, { key = "ore", 50, 300, 1000 }, { key = "quest", 40, 250, 750 },
+    { key = "vendor", 20, 80, 200 }, { key = "trainer", 8, 20, 50 }, { key = "chest", 15, 60, 200 },
 }
-Campfire.ZONE = { 10, 40, 100 }
+Campfire.ZONE = { 25, 120, 300 }
 Campfire.RANKS = { 1, 5, 12, 25, 45, 70 }           -- medallas que pide cada rango: el oro vale tres y la plata dos
 -- Dos zonas por semana, una de niveles bajos y otra de altos, entre las que menos datos tienen. La misma lista que la web.
 Campfire.WEEK = {
@@ -39,8 +41,8 @@ Campfire.WEEK = {
     { 1418, 1443, 1449, 1448, 1435, 2521, 1444, 1425, 2652, 1451, 1427, 1452, 2482, 1445, 1447, 1422, 1446, 1419, 1423, 1428 },
 }
 
-local state, near, listeners = nil, {}, {}
-local waiting = 0           -- cuántos datos hay sin enviar
+local state, me, near, listeners = nil, nil, {}, {}    -- «me» es el personaje con el que se juega
+local waiting = 0           -- cuántos datos hay sin enviar, entre todos los personajes
 
 local function clean(value)
     if value ~= nil and not (_G.issecretvalue and _G.issecretvalue(value)) then return value end
@@ -80,7 +82,11 @@ local function newId()
 end
 
 local function fresh()
-    return { format = 1, id = newId(), born = time(), turn = 1, found = {}, sent = {}, loot = {}, count = { zones = {} }, sealed = { zones = {} }, snaps = {} }
+    return { format = 2, id = newId(), born = time(), turn = 1, loot = {}, who = {} }
+end
+
+local function newcomer()
+    return { id = newId(), born = time(), found = {}, sent = {}, count = { zones = {} }, sealed = { zones = {} }, snaps = {} }
 end
 
 local function most(into, from)
@@ -91,31 +97,46 @@ local function most(into, from)
     if from and from.zones then most(into.zones, from.zones) into.zones.zones = nil end
 end
 
--- Junta lo que guardaba otro addon: los dos pueden haber apuntado cosas distintas cuando el otro no estaba.
-local function merge(into, from)
+-- Lo que otro addon sabía del mismo personaje.
+local function join(into, from)
     if from == into then return end
-    if (from.born or 0) < into.born then into.id, into.born = from.id, from.born end
-    into.turn = math.max(into.turn, from.turn or 1)
+    if (from.born or 0) < into.born then into.id, into.born = from.id or into.id, from.born or 0 end
+    into.name, into.faction = into.name or from.name, into.faction or from.faction
     for line in pairs(from.sent or {}) do into.sent[line], into.found[line] = true, nil end
     for line in pairs(from.found or {}) do if not into.sent[line] then into.found[line] = true end end
-    -- El botín son cantidades: cada sesión se cuenta una vez, y la ya enviada, ninguna.
-    into.lootSent = math.max(into.lootSent or 0, from.lootSent or 0)
-    for session, list in pairs(from.loot or {}) do into.loot[session] = into.loot[session] or list end
-    for session in pairs(into.loot) do if session <= into.lootSent then into.loot[session] = nil end end
     most(into.count, from.count)
     most(into.sealed, from.sealed)
     for turn, snap in pairs(from.snaps or {}) do into.snaps[turn] = into.snaps[turn] or snap end
+    if (from.score and from.score.turn or 0) > (into.score and into.score.turn or 0) then into.score = from.score end
+end
+
+-- Junta lo que guardaba otro addon: los dos pueden haber apuntado cosas distintas cuando el otro no estaba.
+local function merge(into, from)
+    if from == into then return end
+    if (from.born or 0) < into.born then into.id, into.born, into.heir = from.id, from.born or 0, from.heir or into.heir end
+    into.heir = into.heir or from.heir
+    into.turn = math.max(into.turn, from.turn or 1)
+    for key, one in pairs(from.who or {}) do
+        if not into.who[key] then
+            into.who[key] = newcomer()
+            into.who[key].born = math.huge
+        end
+        join(into.who[key], one)
+    end
+    -- El botín son cantidades: cada sesión se cuenta una vez, y la ya enviada, ninguna.
+    into.lootSent = math.max(into.lootSent or 0, from.lootSent or 0)
+    for when, list in pairs(from.loot or {}) do into.loot[when] = into.loot[when] or list end
+    for when in pairs(into.loot) do if when <= into.lootSent then into.loot[when] = nil end end
     if (from.decided or 0) > (into.decided or 0) then into.decided, into.off, into.quiet = from.decided, from.off, from.quiet end
     if (from.asked or 0) > (into.asked or 0) then into.asked, into.wait = from.asked, from.wait end
     if (from.lastAt or 0) > (into.lastAt or 0) then into.last, into.lastAt = from.last, from.lastAt end
-    if (from.score and from.score.turn or 0) > (into.score and into.score.turn or 0) then into.score = from.score end
     if (from.news and from.news.date or 0) > (into.news and into.news.date or 0) then into.news = from.news end
 end
 
 -- Lo que Trailwise apuntaba antes de este archivo, y lo que se eligió allí.
 local function legacy(db)
     if db ~= _G.TrailwiseDB or type(db.world) ~= "table" and db.share == nil and db.shareNotice == nil then return end
-    local world, old = type(db.world) == "table" and db.world or {}, fresh()
+    local world, old = type(db.world) == "table" and db.world or {}, { id = newId(), born = time(), found = {}, sent = {} }
     old.id, old.born = world.id or old.id, world.id and 1 or old.born
     old.asked = world.asked
     old.off, old.quiet = db.share == false or nil, db.shareNotice == false or nil
@@ -170,8 +191,7 @@ local CLASS = { h = "herb", m = "ore", c = "chest", v = "vendor", t = "trainer" 
 -- Apunta de qué es un descubrimiento, para las medallas.
 local function tally(count, kind, class, map, firstTime)
     local craft = kind == "q" and "quest" or CLASS[class]
-    -- De un vendedor o un instructor cuenta conocerlo, no cada sitio donde se ponga.
-    if craft and (kind ~= "p" or firstTime) then count[craft] = (count[craft] or 0) + 1 else craft = nil end
+    if craft and (kind == "n" or firstTime) then count[craft] = (count[craft] or 0) + 1 else craft = nil end
     local zone = zoneOf(map)
     if zone then count.zones[zone] = (count.zones[zone] or 0) + 1 end
     return craft, zone
@@ -182,41 +202,97 @@ local function remember(line)
     if not key then return end
     if kind == "v" or kind == "t" then near[key] = a return end
     near[key] = near[key] or {}
-    local firstTime = #near[key] == 0
+    local whole = kind == "q" and key:match("^q%.%d+") or key
+    local firstTime = whole == key and #near[key] == 0 or whole ~= key and not near[whole]
+    near[whole] = near[whole] or {}
     table.insert(near[key], { a, x, y })
     return kind, class, a, firstTime
 end
 
+local function playerKey()
+    local key = clean(try(UnitGUID, "player")) or clean(try(UnitName, "player"))
+    return type(key) == "string" and key or "?"
+end
+
+local function recount()
+    waiting = 0
+    for _, one in pairs(state.who) do waiting = waiting + size(one.found) end
+end
+
 local function load()
+    local old = {}
     state = nil
     for _, db in ipairs(databases()) do
-        for _, one in ipairs({ type(db.campfire) == "table" and db.campfire or false, legacy(db) or false }) do
-            if one and one.found then
-                if state then merge(state, one) else
-                    state = fresh()
-                    state.born = math.huge
-                    merge(state, one)
-                end
+        local one, before = type(db.campfire) == "table" and db.campfire, legacy(db)
+        if one and one.who then
+            if not state then
+                state = fresh()
+                state.born = math.huge
             end
+            merge(state, one)
+        elseif one and one.found then old[#old + 1] = one end
+        if before then old[#old + 1] = before end
+    end
+    local key = playerKey()
+    -- Lo apuntado antes de separar los personajes no dice de quién es: se lo queda el primero que entra, y siempre el mismo.
+    if old[1] then
+        if not state then
+            state = fresh()
+            state.born = math.huge
+        end
+        for _, one in ipairs(old) do
+            merge(state, { id = one.id, born = one.born, turn = one.turn, loot = one.loot, lootSent = one.lootSent, off = one.off, quiet = one.quiet, decided = one.decided,
+                asked = one.asked, wait = one.wait, news = one.news })
+        end
+        state.heir = state.heir or key
+        local heir = state.who[state.heir] or newcomer()
+        state.who[state.heir] = heir
+        for _, one in ipairs(old) do
+            -- Entonces contaba cada paso de una misión: se cuentan otra vez.
+            for _, list in ipairs({ one.count or {}, one.sealed or {} }) do list.quest = nil end
+            join(heir, { born = heir.born, found = one.found, sent = one.sent, count = one.count, sealed = one.sealed })
         end
     end
     state = state or fresh()
+    me = state.who[key] or newcomer()
+    state.who[key] = me
+    me.name = clean(try(UnitName, "player")) or me.name
+    local faction = clean(try(UnitFactionGroup, "player"))
+    me.faction = faction == "Alliance" and "A" or faction == "Horde" and "H" or "N"
     near = {}
     local count = { zones = {} }
-    for _, list in ipairs({ state.sent, state.found }) do
+    for _, list in ipairs({ me.sent, me.found }) do
         for line in pairs(list) do
             local kind, class, map, firstTime = remember(line)
             if kind then tally(count, kind, class, map, firstTime) end
         end
     end
-    most(state.count, count)
-    waiting = size(state.found)
-    Campfire.state = state
+    most(me.count, count)
+    -- Los precios son los mismos para todos: los que vio otro personaje no se repiten.
+    for _, one in pairs(state.who) do
+        for _, list in ipairs(one ~= me and { one.sent, one.found } or {}) do
+            for line in pairs(list) do if line:find("^[vt]") then remember(line) end end
+        end
+    end
+    recount()
+    Campfire.state, Campfire.me = state, me
     for _, db in ipairs(databases()) do
         db.campfire = state
     end
-    local old = _G.TrailwiseDB
-    if type(old) == "table" then old.world, old.share, old.shareNotice = nil, nil, nil end
+    local trail = _G.TrailwiseDB
+    if type(trail) == "table" then trail.world, trail.share, trail.shareNotice = nil, nil, nil end
+end
+
+-- Los personajes de este ordenador: primero con el que se juega y luego por antigüedad.
+function Campfire.Everyone()
+    local list = {}
+    for _, one in pairs(state.who) do list[#list + 1] = one end
+    table.sort(list, function(a, b)
+        if (a == me) ~= (b == me) then return a == me end
+        if a.born ~= b.born then return a.born < b.born end
+        return a.id < b.id
+    end)
+    return list
 end
 
 ------------------------------------------------------------------------------------------------------------------- medallas
@@ -227,23 +303,27 @@ function Campfire.Tier(count, steps)
     return tier
 end
 
-function Campfire.CraftTier(craft, sealed) return Campfire.Tier((sealed and state.sealed or state.count)[craft.key], craft) end
-function Campfire.ZoneTier(zone, sealed) return Campfire.Tier((sealed and state.sealed or state.count).zones[zone], Campfire.ZONE) end
+-- Sin personaje, el que juega.
+local function counted(sealed, who) who = who or me return sealed and who.sealed or who.count end
+function Campfire.CraftTier(craft, sealed, who) return Campfire.Tier(counted(sealed, who)[craft.key], craft) end
+function Campfire.ZoneTier(zone, sealed, who) return Campfire.Tier(counted(sealed, who).zones[zone], Campfire.ZONE) end
 
 -- Cuántas medallas hay y cuánto valen para el rango.
-function Campfire.Medals(sealed)
+function Campfire.Medals(sealed, who)
     local medals, score = 0, 0
     local function add(tier) if tier > 0 then medals, score = medals + 1, score + tier end end
-    for _, craft in ipairs(Campfire.CRAFTS) do add(Campfire.CraftTier(craft, sealed)) end
-    for zone in pairs((sealed and state.sealed or state.count).zones) do add(Campfire.ZoneTier(zone, sealed)) end
+    for _, craft in ipairs(Campfire.CRAFTS) do add(Campfire.CraftTier(craft, sealed, who)) end
+    for zone in pairs(counted(sealed, who).zones) do add(Campfire.ZoneTier(zone, sealed, who)) end
     return medals, score
 end
 
--- Medallas ganadas o mejoradas desde la última vez que se sellaron.
-function Campfire.Unsealed()
+-- Medallas ganadas o mejoradas desde la última vez que se sellaron: las de un personaje o, sin él, las de todos.
+function Campfire.Unsealed(who)
     local count = 0
-    for _, craft in ipairs(Campfire.CRAFTS) do if Campfire.CraftTier(craft) > Campfire.CraftTier(craft, true) then count = count + 1 end end
-    for zone in pairs(state.count.zones) do if Campfire.ZoneTier(zone) > Campfire.ZoneTier(zone, true) then count = count + 1 end end
+    for _, one in pairs(who and { who } or state.who) do
+        for _, craft in ipairs(Campfire.CRAFTS) do if Campfire.CraftTier(craft, false, one) > Campfire.CraftTier(craft, true, one) then count = count + 1 end end
+        for zone in pairs(one.count.zones) do if Campfire.ZoneTier(zone, false, one) > Campfire.ZoneTier(zone, true, one) then count = count + 1 end end
+    end
     return count
 end
 
@@ -259,10 +339,10 @@ end
 
 ------------------------------------------------------------------------------------------------------------------- apuntar
 
-function Campfire.Count() return waiting end
+function Campfire.Count(who) return who and size(who.found) or waiting end
 
 local function add(line)
-    if state.found[line] or state.sent[line] then return end
+    if me.found[line] or me.sent[line] then return end
     local kind, key, a, x, y = parse(line)
     if not key then return end
     local known = near[key]
@@ -275,7 +355,7 @@ local function add(line)
         end
     end
     if waiting >= MAX then return end
-    state.found[line] = true
+    me.found[line] = true
     waiting = waiting + 1
     local before = {}
     local class, map, firstTime
@@ -284,7 +364,7 @@ local function add(line)
         for _, craft in ipairs(Campfire.CRAFTS) do before[craft.key] = Campfire.CraftTier(craft) end
         local zone = zoneOf(map)
         local zoneBefore = zone and Campfire.ZoneTier(zone)
-        local grown = tally(state.count, kind, class, map, firstTime)
+        local grown = tally(me.count, kind, class, map, firstTime)
         for _, craft in ipairs(Campfire.CRAFTS) do
             local tier = Campfire.CraftTier(craft)
             if craft.key == grown and tier > before[craft.key] then fire("MEDAL", craft.key, tier) end
@@ -490,17 +570,19 @@ local function pack(text)
     if util and util.CompressString and util.EncodeBase64 and method then
         local ok, packed = pcall(function() return util.EncodeBase64(util.CompressString(text, method.Deflate)) end)
         if ok and type(packed) == "string" then
-            return "campfire.1z." .. packed:gsub("[+/=]", { ["+"] = "-", ["/"] = "_", ["="] = "" })
+            return "campfire.2z." .. packed:gsub("[+/=]", { ["+"] = "-", ["/"] = "_", ["="] = "" })
         end
     end
-    return "campfire.1." .. text
+    return "campfire.2." .. text
 end
 
--- El nombre va detrás de los datos y aparte: la web lo quita si el jugador no quiere salir en el ranking.
-local function signed(code)
-    local name = clean(try(UnitName, "player"))
-    if type(name) ~= "string" then return code end
-    return code .. "!" .. (name:gsub(".", function(c) return string.format("%02x", c:byte()) end))
+-- Los nombres van detrás de los datos y aparte: la web los quita si el jugador no quiere salir en el ranking.
+local function signed(code, people)
+    local names = {}
+    for _, one in ipairs(people) do
+        if type(one.name) == "string" then names[#names + 1] = one.id .. "." .. one.name:gsub(".", function(c) return string.format("%02x", c:byte()) end) end
+    end
+    return names[1] and code .. "!" .. table.concat(names, "-") or code
 end
 
 local function lootLines()
@@ -519,25 +601,37 @@ local function lootLines()
     return lines
 end
 
--- «campfire.1.addon-versión~compilación~instalación~tanda~facción~línea~…» (1z: comprimido). «Instalación» es un número al azar
--- para no contar dos veces al mismo; no dice quién es.
+-- «campfire.2.addon-versión~compilación~instalación~tanda~@personaje.facción~línea~…~@otro.facción~línea~…» (2z: comprimido).
+-- «Instalación» y «personaje» son números al azar para no contar dos veces lo mismo; no dicen quién es. El botín («l») es de todos.
 function Campfire.Code()
-    local lines, batch, length, whichLoot = {}, {}, 0, false
+    local lines, batch, people, count, length, all = {}, {}, {}, 0, 0, true
     local function put(line)
-        if #lines >= BATCH or length + #line >= LONGEST then return false end
-        lines[#lines + 1], length = line, length + #line + 1
+        if count >= BATCH or length + #line >= LONGEST then return false end
+        lines[#lines + 1], count, length = line, count + 1, length + #line + 1
         return true
     end
-    local found = {}
-    for line in pairs(state.found) do found[#found + 1] = line end
-    table.sort(found)
-    for _, line in ipairs(found) do
-        if not put(line) then break end
-        batch[#batch + 1] = line
+    for _, one in ipairs(Campfire.Everyone()) do
+        local found, taken = {}, {}
+        for line in pairs(one.found) do found[#found + 1] = line end
+        table.sort(found)
+        if found[1] and all then
+            local mark = "@" .. one.id .. "." .. (one.faction or "N")
+            lines[#lines + 1], length = mark, length + #mark + 1
+            for _, line in ipairs(found) do
+                if not put(line) then all = false break end
+                taken[#taken + 1] = line
+            end
+            if taken[1] then
+                people[#people + 1] = one
+                batch[#batch + 1] = { who = one, lines = taken }
+            else
+                lines[#lines] = nil
+            end
+        end
     end
     -- El botín va entero en el último enlace: a medias no se sabría qué parte falta. Si no cabe, sus líneas más vistas.
-    local places = #lines
-    if #batch == #found then
+    local places = count
+    if all then
         local list = lootLines()
         table.sort(list, function(a, b)
             local na, nb = select(2, a:gsub("%.", "")), select(2, b:gsub("%.", ""))
@@ -545,20 +639,18 @@ function Campfire.Code()
             return a < b
         end)
         for _, line in ipairs(list) do if not put(line) then break end end
-        whichLoot = #lines > places
     end
-    if #lines == 0 then return nil, 0 end
+    if count == 0 then return nil, 0 end
     local version = try(C_AddOns.GetAddOnMetadata, ADDON, "Version") or "0"
-    local faction = clean(try(UnitFactionGroup, "player"))
-    local head = { Campfire.name .. "-" .. version:gsub("[^%w.-]", ""), (select(2, GetBuildInfo())), state.id, state.turn, faction == "Alliance" and "A" or faction == "Horde" and "H" or "N" }
-    return pack(table.concat(head, "~") .. "~" .. table.concat(lines, "~")), #lines, { lines = batch, loot = whichLoot, turn = state.turn }
+    local head = { Campfire.name .. "-" .. version:gsub("[^%w.-]", ""), (select(2, GetBuildInfo())), state.id, state.turn }
+    return signed(pack(table.concat(head, "~") .. "~" .. table.concat(lines, "~")), people), count, { parts = batch, loot = count > places, turn = state.turn }
 end
 
 -- Enlace listo para copiar. Sin nada nuevo, el último que se copió, por si no llegó a pegarse.
 function Campfire.Link()
     local code, count, batch = Campfire.Code()
-    if not code then return state.last and Campfire.URL .. "#" .. signed(state.last), 0 end
-    return Campfire.URL .. "#" .. signed(code), count, function() Campfire.Taken(code, batch) end
+    if not code then return state.last and Campfire.URL .. "#" .. state.last, 0 end
+    return Campfire.URL .. "#" .. code, count, function() Campfire.Taken(code, batch) end
 end
 
 local function copy(count)
@@ -570,15 +662,22 @@ end
 -- El jugador ha copiado ese envío: no se le vuelve a pedir. Se conserva el texto por si no llegó a pegarlo.
 function Campfire.Taken(code, batch)
     if batch.turn ~= state.turn then return end
-    if size(state.sent) + #batch.lines > MAX_SENT then state.sent = {} end
-    for _, line in ipairs(batch.lines) do state.found[line], state.sent[line] = nil, true end
-    waiting = size(state.found)
+    for _, part in ipairs(batch.parts) do
+        local one = part.who
+        if size(one.sent) + #part.lines > MAX_SENT then one.sent = {} end
+        for _, line in ipairs(part.lines) do one.found[line], one.sent[line] = nil, true end
+        part.who.snaps[state.turn] = copy(one.count)
+    end
+    recount()
     if batch.loot then
         state.loot, session, entries = {}, nil, 0
         state.lootSent = time()
     end
-    state.snaps[state.turn] = copy(state.count)
-    state.snaps[state.turn - 10] = nil
+    for _, one in pairs(state.who) do
+        -- Quien no tenía nada pendiente también puede sellar lo que ya envió.
+        if not next(one.found) and Campfire.Unsealed(one) > 0 then one.snaps[state.turn] = copy(one.count) end
+        one.snaps[state.turn - 10] = nil
+    end
     state.turn = state.turn + 1
     state.last, state.lastAt = code, time()
     state.asked, state.wait = time(), EVERY
@@ -605,22 +704,28 @@ function Campfire.TakeNews(news)
     return true
 end
 
--- El código que da la web al recibir un envío. Devuelve cuántas medallas sella, o nada y por qué.
+-- El código que da la web al recibir un envío: «cf2.instalación.tanda.personaje-puntos-puesto-hallazgos_….suma.boletín».
+-- Devuelve cuántas medallas sella, o nada y por qué.
 function Campfire.Seal(text)
     text = tostring(text or ""):gsub("%s", "")
-    local body, id, turn, points, place, finds, check, rest = text:match("^cf1%.((%x+)%.(%d+)%.(%d+)%.(%d+)%.(%d+))%.(%d+)%.(.+)$")
+    local body, id, turn, people, check, rest = text:match("^cf2%.((%x+)%.(%d+)%.([%x%-_]+))%.(%d+)%.(.+)$")
     if not body or Campfire.Check(body) ~= check then return nil, "wrong" end
     if id ~= state.id then return nil, "other" end
     turn = tonumber(turn)
-    local before = Campfire.Unsealed()
-    for old, snap in pairs(state.snaps) do
-        if old <= turn then
-            most(state.sealed, snap)
-            state.snaps[old] = nil
-        end
+    local scores = {}
+    for one, points, place, finds in people:gmatch("(%x+)%-(%d+)%-(%d+)%-(%d+)") do
+        scores[one] = { turn = turn, points = tonumber(points), place = tonumber(place), finds = tonumber(finds) }
     end
-    if not state.score or turn >= state.score.turn then
-        state.score = { turn = turn, points = tonumber(points), place = tonumber(place), finds = tonumber(finds) }
+    local before = Campfire.Unsealed()
+    for _, one in pairs(state.who) do
+        for old, snap in pairs(one.snaps) do
+            if old <= turn then
+                most(one.sealed, snap)
+                one.snaps[old] = nil
+            end
+        end
+        local score = scores[one.id]
+        if score and (not one.score or turn >= one.score.turn) then one.score = score end
     end
     Campfire.TakeNews(Campfire.ReadNews(rest))
     fire("CHANGED")
@@ -635,7 +740,10 @@ function Campfire.HasNotices() return not (state and state.quiet) end
 -- Apagarlo borra lo apuntado y sin enviar. Las medallas se quedan.
 function Campfire.SetOn(value)
     state.off, state.decided = not value or nil, time()
-    if state.off then state.found, state.loot, session, entries, waiting = {}, {}, nil, 0, 0 end
+    if state.off then
+        for _, one in pairs(state.who) do one.found = {} end
+        state.loot, session, entries, waiting = {}, nil, 0, 0
+    end
     fire("CHANGED")
 end
 function Campfire.SetNotices(value) state.quiet, state.decided = not value or nil, time() end

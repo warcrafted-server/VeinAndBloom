@@ -16,7 +16,7 @@ Menor: diario del explorador.
 
 ### Añadido
 
-- Diario del explorador: hierbas, vetas, cofres, misiones, vendedores, instructores y botín se apuntan solos y dan medallas de bronce, plata y oro y un rango. Se abre desde el botón del minimapa. Si el jugador quiere, lo comparte desde el navegador y sella sus medallas en la web. Es el mismo módulo que llevan otros addons de Campfire (`Campfire.lua`, `CampfireDiary.lua` y `Media/CampfireMedals.blp`; el original, en `addon-kit`): si hay varios, trabaja uno y todos guardan lo mismo.
+- Diario del explorador: hierbas, vetas, cofres, misiones, vendedores, instructores y botín se apuntan solos y dan medallas de bronce, plata y oro y un rango. Se abre desde el botón del minimapa. Si el jugador quiere, lo comparte desde el navegador y sella sus medallas en la web. Es el mismo módulo que llevan otros addons de Campfire (`Campfire.lua`, `CampfireDiary.lua`, `Media/CampfireMedals.blp` y `Media/CampfireHeader.blp`; el original, en `addon-kit`): si hay varios, trabaja uno y todos guardan lo mismo.
 - Aviso de versión nueva: si alguien de tu hermandad o de tu grupo lleva una más nueva, sale un punto en el botón del minimapa y se dice cuál al pasar el ratón. Solo viaja el número de versión, entre jugadores, y se apaga en las opciones.
 - En la ventana de la guía, segunda dirección para copiar: la de las sugerencias de la web, con el addon ya elegido.
 
